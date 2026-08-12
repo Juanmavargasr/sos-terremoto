@@ -73,6 +73,9 @@ export default async function AdminPage() {
             <div key={r.id} className={`request ${r.status}`}>
               <div className="request-head">
                 <span className={`badge ${r.status}`}>{STATUS_LABEL[r.status]}</span>
+                <span className={`badge kind-${r.kind}`}>
+                  {r.kind === "offer" ? "Oferta" : "Necesidad"}
+                </span>
                 <span className="badge">{TYPE_LABELS[r.type]}</span>
                 <span className="time">#{r.id}</span>
               </div>

@@ -1,20 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
-import { REQUEST_TYPES, rowToRequest, RequestType } from "@/lib/types";
+import {
+  REQUEST_TYPES,
+  REQUEST_KINDS,
+  rowToRequest,
+  RequestType,
+  RequestKind,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/requests?includeResolved=false
-// Returns open + claimed requests by default (what still needs attention).
+// GET /api/requests?kind=need|offer&includeResolved=false
+// Returns open + claimed items of the given kind by default (what's still active).
 export async function GET(req: NextRequest) {
   const includeResolved =
     req.nextUrl.searchParams.get("includeResolved") === "true";
+  const kindParam = req.nextUrl.searchParams.get("kind");
+  // No kind param => everything (used by the admin panel). Otherwise filter.
+  const kind =
+    kindParam && REQUEST_KINDS.includes(kindParam as RequestKind)
+      ? (kindParam as RequestKind)
+      : null;
+
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  if (!includeResolved) conditions.push(`status <> 'resolved'`);
+  if (kind) {
+    params.push(kind);
+    conditions.push(`kind = $${params.length}`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const pool = await getPool();
   const { rows } = await pool.query(
-    includeResolved
-      ? `SELECT * FROM requests ORDER BY created_at DESC`
-      : `SELECT * FROM requests WHERE status <> 'resolved' ORDER BY created_at DESC`
+    `SELECT * FROM requests ${where} ORDER BY created_at DESC`,
+    params
   );
 
   return NextResponse.json(rows.map(rowToRequest));
@@ -29,6 +49,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
 
+  const kindRaw = String(body.kind ?? "need").trim() as RequestKind;
+  const kind = REQUEST_KINDS.includes(kindRaw) ? kindRaw : "need";
   const type = String(body.type ?? "").trim() as RequestType;
   const description = String(body.description ?? "").trim();
   const location = String(body.location ?? "").trim();
@@ -47,10 +69,10 @@ export async function POST(req: NextRequest) {
 
   const pool = await getPool();
   const { rows } = await pool.query(
-    `INSERT INTO requests (type, description, location, contact_name, contact_phone)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO requests (kind, type, description, location, contact_name, contact_phone)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [type, description, location, contactName, contactPhone]
+    [kind, type, description, location, contactName, contactPhone]
   );
 
   return NextResponse.json(rowToRequest(rows[0]), { status: 201 });

@@ -31,9 +31,13 @@ export async function GET(req: NextRequest) {
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
+  // Active first (open, then claimed), resolved always at the bottom.
+  // Newest first within each group.
   const pool = await getPool();
   const { rows } = await pool.query(
-    `SELECT * FROM requests ${where} ORDER BY created_at DESC`,
+    `SELECT * FROM requests ${where}
+     ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'claimed' THEN 1 ELSE 2 END,
+              created_at DESC`,
     params
   );
 

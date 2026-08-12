@@ -65,7 +65,7 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/requests?kind=${kind}`, {
+      const res = await fetch(`/api/requests?kind=${kind}&includeResolved=true`, {
         cache: "no-store",
       });
       if (res.ok) setRequests(await res.json());
@@ -351,12 +351,13 @@ function RequestCard({
   const waLink = `https://wa.me/${whatsappNumber(r.contactPhone)}`;
 
   return (
-    <div className={`request ${r.status === "claimed" ? "claimed" : ""}`}>
+    <div className={`request ${r.status}`}>
       <div className="request-head">
-        <span className={`badge ${r.status === "claimed" ? "claimed" : ""}`}>
-          {TYPE_LABELS[r.type]}
-        </span>
+        <span className="badge">{TYPE_LABELS[r.type]}</span>
         {r.status === "claimed" && <span className="badge claimed">En proceso</span>}
+        {r.status === "resolved" && (
+          <span className="badge resolved">✓ Completada</span>
+        )}
         <span className="time">{timeAgo(r.createdAt)}</span>
       </div>
 
@@ -380,7 +381,13 @@ function RequestCard({
         </div>
       )}
 
-      {claiming ? (
+      {r.status === "resolved" ? (
+        <div className="done-note">
+          ✓ Completada por <strong>{r.resolvedBy ?? "—"}</strong>
+          {r.resolvedPhone ? ` · ${r.resolvedPhone}` : ""}
+          {r.resolvedAt ? ` · ${timeAgo(r.resolvedAt)}` : ""}
+        </div>
+      ) : claiming ? (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
             <label>Tu nombre</label>

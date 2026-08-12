@@ -1,6 +1,6 @@
 import { getPool } from "@/lib/db";
 import { rowToRequest, TYPE_LABELS, HelpRequest } from "@/lib/types";
-import { AutoRefresh, LocalTime } from "./client";
+import { AutoRefresh, LocalTime, DeleteButton } from "./client";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +125,10 @@ export default async function AdminPage() {
                     )}
                   </span>
                 </div>
+              </div>
+
+              <div className="admin-actions">
+                <DeleteButton id={r.id} />
               </div>
             </div>
           ))}

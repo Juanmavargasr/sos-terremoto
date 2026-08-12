@@ -282,6 +282,21 @@ button:disabled {
   color: #fcd34d;
 }
 
+.done-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 10px;
+  font-size: 14px;
+  color: #86efac;
+}
+
+.request.resolved .desc {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+}
+
 .empty {
   text-align: center;
   color: var(--muted);
@@ -460,6 +475,25 @@ button:disabled {
 .track-label {
   color: var(--muted);
   font-size: 13px;
+}
+
+.admin-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-del {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-del:hover {
+  background: rgba(239, 68, 68, 0.14);
 }
 
 .track-val {

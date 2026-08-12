@@ -13,6 +13,44 @@ export function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
   return null;
 }
 
+// Delete button. Calls the protected DELETE endpoint via fetch — the admin
+// session cookie (set by middleware after Basic Auth) rides along automatically.
+// Confirms first so an accidental click can't wipe a real request.
+export function DeleteButton({ id }: { id: number }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function onDelete() {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "¿Eliminar esta solicitud definitivamente? No se puede deshacer."
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/requests/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        alert("No se pudo eliminar (sesión expirada, recargá el panel).");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button className="btn-del" onClick={onDelete} disabled={busy}>
+      {busy ? "Eliminando…" : "🗑 Eliminar"}
+    </button>
+  );
+}
+
 // Renders a timestamp in the viewer's local timezone (server renders in UTC).
 export function LocalTime({ iso }: { iso: string | null }) {
   const [txt, setTxt] = useState<string>("");

@@ -51,6 +51,15 @@ export const TYPE_LABELS: Record<RequestType, string> = {
   otro: "Otro",
 };
 
+// The pg driver returns TIMESTAMPTZ columns as JS Date objects. Normalize them
+// to ISO strings so the HelpRequest contract holds on both the server (direct
+// query) and the client (JSON-serialized API response).
+function toIso(v: unknown): string | null {
+  if (v == null) return null;
+  if (v instanceof Date) return v.toISOString();
+  return String(v);
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function rowToRequest(row: any): HelpRequest {
   return {
@@ -63,11 +72,11 @@ export function rowToRequest(row: any): HelpRequest {
     status: row.status,
     helperName: row.helper_name,
     helperPhone: row.helper_phone,
-    claimedAt: row.claimed_at ?? null,
+    claimedAt: toIso(row.claimed_at),
     resolvedBy: row.resolved_by ?? null,
-    resolvedAt: row.resolved_at ?? null,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    resolvedAt: toIso(row.resolved_at),
+    createdAt: toIso(row.created_at) as string,
+    updatedAt: toIso(row.updated_at) as string,
   };
 }
 

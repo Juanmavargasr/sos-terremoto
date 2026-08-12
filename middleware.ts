@@ -6,7 +6,8 @@ export const config = {
   matcher: ["/admin", "/admin/:path*"],
 };
 
-const REALM = 'Basic realm="SOS Terremoto — Panel", charset="UTF-8"';
+// Header values must be ASCII (ByteString) — no em-dashes or other non-Latin-1 chars.
+const REALM = 'Basic realm="SOS Terremoto Panel", charset="UTF-8"';
 
 export function middleware(req: NextRequest) {
   const expected = process.env.ADMIN_PASSWORD;

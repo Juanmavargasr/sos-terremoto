@@ -36,6 +36,16 @@ export interface HelpRequest {
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  // Volunteer requests: target headcount and the people who applied.
+  volunteersNeeded: number | null;
+  applicants: Applicant[];
+}
+
+export interface Applicant {
+  id: number;
+  name: string;
+  phone: string;
+  createdAt: string;
 }
 
 export const REQUEST_TYPES: RequestType[] = [
@@ -102,6 +112,17 @@ export function rowToRequest(row: any): HelpRequest {
     resolvedAt: toIso(row.resolved_at),
     createdAt: toIso(row.created_at) as string,
     updatedAt: toIso(row.updated_at) as string,
+    volunteersNeeded:
+      row.volunteers_needed == null ? null : Number(row.volunteers_needed),
+    // row.applicants comes from a json_agg subquery; absent on plain row returns.
+    applicants: Array.isArray(row.applicants)
+      ? row.applicants.map((a: Record<string, unknown>) => ({
+          id: Number(a.id),
+          name: String(a.name),
+          phone: String(a.phone),
+          createdAt: String(a.createdAt ?? a.created_at ?? ""),
+        }))
+      : [],
   };
 }
 

@@ -292,6 +292,66 @@ button:disabled {
   color: #86efac;
 }
 
+/* Volunteer counter */
+.vol {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 10px;
+}
+
+.vol-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.vol-head strong {
+  color: #93c5fd;
+  font-size: 16px;
+}
+
+.vol-full {
+  font-size: 12px;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.vol-bar {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vol-bar-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.vol-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.vol-chip {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+}
+
 .request.resolved .desc {
   text-decoration: line-through;
   text-decoration-color: rgba(255, 255, 255, 0.25);

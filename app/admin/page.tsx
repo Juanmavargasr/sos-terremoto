@@ -113,8 +113,9 @@ export default async function AdminPage() {
                       <>
                         <strong style={{ color: "var(--green)" }}>
                           {r.resolvedBy}
-                        </strong>{" "}
-                        — <LocalTime iso={r.resolvedAt} />
+                        </strong>
+                        {r.resolvedPhone ? ` · ${r.resolvedPhone}` : ""} —{" "}
+                        <LocalTime iso={r.resolvedAt} />
                       </>
                     ) : (
                       "— (sin resolver)"

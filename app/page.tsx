@@ -227,6 +227,7 @@ function RequestCard({
   const [helperName, setHelperName] = useState("");
   const [helperPhone, setHelperPhone] = useState("");
   const [resolvedByName, setResolvedByName] = useState("");
+  const [resolvedByPhone, setResolvedByPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -321,19 +322,34 @@ function RequestCard({
       ) : resolving ? (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
-            <label>¿Quién resolvió esta solicitud? (opcional)</label>
+            <label>Nombre de quien resolvió</label>
             <input
               value={resolvedByName}
               onChange={(e) => setResolvedByName(e.target.value)}
               placeholder="Tu nombre"
             />
           </div>
+          <div className="field">
+            <label>Teléfono de quien resolvió</label>
+            <input
+              value={resolvedByPhone}
+              onChange={(e) => setResolvedByPhone(e.target.value)}
+              placeholder="Ej: +54 9 11 1234 5678"
+              inputMode="tel"
+            />
+          </div>
           <div className="actions">
             <button
               className="btn-green"
               style={{ width: "auto" }}
-              onClick={() => patch({ action: "resolve", resolvedBy: resolvedByName })}
-              disabled={busy}
+              onClick={() =>
+                patch({
+                  action: "resolve",
+                  resolvedBy: resolvedByName,
+                  resolvedPhone: resolvedByPhone,
+                })
+              }
+              disabled={busy || !resolvedByName || !resolvedByPhone}
             >
               ✓ Confirmar resuelta
             </button>
@@ -360,6 +376,7 @@ function RequestCard({
             className="btn-green"
             onClick={() => {
               setResolvedByName(r.helperName ?? "");
+              setResolvedByPhone(r.helperPhone ?? "");
               setResolving(true);
             }}
             disabled={busy}

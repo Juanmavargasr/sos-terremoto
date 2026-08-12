@@ -22,6 +22,7 @@ export interface HelpRequest {
   helperPhone: string | null;
   claimedAt: string | null;
   resolvedBy: string | null;
+  resolvedPhone: string | null;
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -74,6 +75,7 @@ export function rowToRequest(row: any): HelpRequest {
     helperPhone: row.helper_phone,
     claimedAt: toIso(row.claimed_at),
     resolvedBy: row.resolved_by ?? null,
+    resolvedPhone: row.resolved_phone ?? null,
     resolvedAt: toIso(row.resolved_at),
     createdAt: toIso(row.created_at) as string,
     updatedAt: toIso(row.updated_at) as string,

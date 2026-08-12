@@ -40,6 +40,11 @@ async function ensureSchema(): Promise<void> {
       updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS requests_status_idx ON requests (status);
+
+    -- Tracking columns (added idempotently so existing databases upgrade in place).
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS claimed_at  TIMESTAMPTZ;
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS resolved_by TEXT;
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
   `);
 }
 

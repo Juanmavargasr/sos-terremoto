@@ -20,6 +20,9 @@ export interface HelpRequest {
   status: RequestStatus;
   helperName: string | null;
   helperPhone: string | null;
+  claimedAt: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -60,6 +63,9 @@ export function rowToRequest(row: any): HelpRequest {
     status: row.status,
     helperName: row.helper_name,
     helperPhone: row.helper_phone,
+    claimedAt: row.claimed_at ?? null,
+    resolvedBy: row.resolved_by ?? null,
+    resolvedAt: row.resolved_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

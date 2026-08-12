@@ -1,0 +1,131 @@
+import { getPool } from "@/lib/db";
+import { rowToRequest, TYPE_LABELS, HelpRequest } from "@/lib/types";
+import { AutoRefresh, LocalTime } from "./client";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL: Record<HelpRequest["status"], string> = {
+  open: "Abierta",
+  claimed: "En proceso",
+  resolved: "Resuelta",
+};
+
+export default async function AdminPage() {
+  const pool = await getPool();
+  const { rows } = await pool.query(
+    `SELECT * FROM requests ORDER BY created_at DESC`
+  );
+  const requests = rows.map(rowToRequest);
+
+  const total = requests.length;
+  const open = requests.filter((r) => r.status === "open").length;
+  const claimed = requests.filter((r) => r.status === "claimed").length;
+  const resolved = requests.filter((r) => r.status === "resolved").length;
+
+  return (
+    <div className="container">
+      <AutoRefresh seconds={15} />
+
+      <header className="top">
+        <div className="logo">📋</div>
+        <div>
+          <h1>Panel de gestión</h1>
+          <p>Tracking de todas las solicitudes · se actualiza solo</p>
+        </div>
+      </header>
+
+      <div className="admin-summary">
+        <div className="stat">
+          <span className="stat-num">{total}</span>
+          <span className="stat-label">Total</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num" style={{ color: "var(--red)" }}>
+            {open}
+          </span>
+          <span className="stat-label">Abiertas</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num" style={{ color: "var(--amber)" }}>
+            {claimed}
+          </span>
+          <span className="stat-label">En proceso</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num" style={{ color: "var(--green)" }}>
+            {resolved}
+          </span>
+          <span className="stat-label">Resueltas</span>
+        </div>
+      </div>
+
+      <p style={{ margin: "4px", fontSize: 13 }}>
+        <a href="/" style={{ color: "var(--blue)" }}>
+          ← Volver al tablero público
+        </a>
+      </p>
+
+      {total === 0 ? (
+        <div className="empty">Todavía no hay solicitudes.</div>
+      ) : (
+        <div className="list">
+          {requests.map((r) => (
+            <div key={r.id} className={`request ${r.status}`}>
+              <div className="request-head">
+                <span className={`badge ${r.status}`}>{STATUS_LABEL[r.status]}</span>
+                <span className="badge">{TYPE_LABELS[r.type]}</span>
+                <span className="time">#{r.id}</span>
+              </div>
+
+              <p className="desc">{r.description}</p>
+              <p className="meta">
+                📍 <strong>{r.location}</strong>
+              </p>
+              <p className="meta">
+                👤 Pidió: <strong>{r.contactName}</strong> · {r.contactPhone}
+              </p>
+
+              <div className="track">
+                <div className="track-row">
+                  <span className="track-label">Publicada</span>
+                  <span className="track-val">
+                    <LocalTime iso={r.createdAt} />
+                  </span>
+                </div>
+                <div className="track-row">
+                  <span className="track-label">Tomada por</span>
+                  <span className="track-val">
+                    {r.helperName ? (
+                      <>
+                        <strong>{r.helperName}</strong>
+                        {r.helperPhone ? ` · ${r.helperPhone}` : ""} —{" "}
+                        <LocalTime iso={r.claimedAt} />
+                      </>
+                    ) : (
+                      "— (nadie la tomó)"
+                    )}
+                  </span>
+                </div>
+                <div className="track-row">
+                  <span className="track-label">Resuelta por</span>
+                  <span className="track-val">
+                    {r.resolvedBy ? (
+                      <>
+                        <strong style={{ color: "var(--green)" }}>
+                          {r.resolvedBy}
+                        </strong>{" "}
+                        — <LocalTime iso={r.resolvedAt} />
+                      </>
+                    ) : (
+                      "— (sin resolver)"
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

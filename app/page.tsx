@@ -223,8 +223,10 @@ function RequestCard({
   onChanged: () => void;
 }) {
   const [claiming, setClaiming] = useState(false);
+  const [resolving, setResolving] = useState(false);
   const [helperName, setHelperName] = useState("");
   const [helperPhone, setHelperPhone] = useState("");
+  const [resolvedByName, setResolvedByName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -242,6 +244,7 @@ function RequestCard({
         throw new Error(data.error || "No se pudo actualizar");
       }
       setClaiming(false);
+      setResolving(false);
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -282,25 +285,7 @@ function RequestCard({
         </div>
       )}
 
-      {!claiming ? (
-        <div className="actions">
-          <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
-            💬 Contactar por WhatsApp
-          </a>
-          {r.status === "open" && (
-            <button
-              className="btn-secondary"
-              onClick={() => setClaiming(true)}
-              disabled={busy}
-            >
-              🙋 Tomar esta solicitud
-            </button>
-          )}
-          <button className="btn-green" onClick={() => patch({ action: "resolve" })} disabled={busy}>
-            ✓ Marcar como resuelta
-          </button>
-        </div>
-      ) : (
+      {claiming ? (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
             <label>Tu nombre (quien ayuda)</label>
@@ -332,6 +317,55 @@ function RequestCard({
               Cancelar
             </button>
           </div>
+        </div>
+      ) : resolving ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="field">
+            <label>¿Quién resolvió esta solicitud? (opcional)</label>
+            <input
+              value={resolvedByName}
+              onChange={(e) => setResolvedByName(e.target.value)}
+              placeholder="Tu nombre"
+            />
+          </div>
+          <div className="actions">
+            <button
+              className="btn-green"
+              style={{ width: "auto" }}
+              onClick={() => patch({ action: "resolve", resolvedBy: resolvedByName })}
+              disabled={busy}
+            >
+              ✓ Confirmar resuelta
+            </button>
+            <button className="btn-secondary" onClick={() => setResolving(false)} disabled={busy}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="actions">
+          <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
+            💬 Contactar por WhatsApp
+          </a>
+          {r.status === "open" && (
+            <button
+              className="btn-secondary"
+              onClick={() => setClaiming(true)}
+              disabled={busy}
+            >
+              🙋 Tomar esta solicitud
+            </button>
+          )}
+          <button
+            className="btn-green"
+            onClick={() => {
+              setResolvedByName(r.helperName ?? "");
+              setResolving(true);
+            }}
+            disabled={busy}
+          >
+            ✓ Marcar como resuelta
+          </button>
         </div>
       )}
     </div>

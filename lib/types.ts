@@ -1,4 +1,13 @@
-export type RequestType = "transporte" | "voluntarios" | "rescatistas" | "insumo";
+export type RequestType =
+  | "transporte"
+  | "voluntarios"
+  | "rescatistas"
+  | "insumo"
+  | "escombros"
+  | "volqueta"
+  | "maquinaria"
+  | "medico"
+  | "otro";
 export type RequestStatus = "open" | "claimed" | "resolved";
 
 export interface HelpRequest {
@@ -20,6 +29,11 @@ export const REQUEST_TYPES: RequestType[] = [
   "voluntarios",
   "rescatistas",
   "insumo",
+  "escombros",
+  "volqueta",
+  "maquinaria",
+  "medico",
+  "otro",
 ];
 
 export const TYPE_LABELS: Record<RequestType, string> = {
@@ -27,6 +41,11 @@ export const TYPE_LABELS: Record<RequestType, string> = {
   voluntarios: "Voluntarios",
   rescatistas: "Rescatistas",
   insumo: "Insumo",
+  escombros: "Remover escombros",
+  volqueta: "Volquetas",
+  maquinaria: "Maquinaria pesada",
+  medico: "Atención médica",
+  otro: "Otro",
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

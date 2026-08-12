@@ -11,6 +11,8 @@ export type RequestType =
   | "volqueta"
   | "maquinaria"
   | "medico"
+  | "infraestructura"
+  | "psicologico"
   | "otro";
 export type RequestStatus = "open" | "claimed" | "resolved";
 // 'need' = alguien necesita ayuda · 'offer' = alguien ofrece recursos.
@@ -49,6 +51,8 @@ export const REQUEST_TYPES: RequestType[] = [
   "volqueta",
   "maquinaria",
   "medico",
+  "infraestructura",
+  "psicologico",
   "otro",
 ];
 
@@ -65,6 +69,8 @@ export const TYPE_LABELS: Record<RequestType, string> = {
   volqueta: "Volquetas",
   maquinaria: "Maquinaria pesada",
   medico: "Atención médica",
+  infraestructura: "Evaluación de infraestructura",
+  psicologico: "Atención psicológica",
   otro: "Otro",
 };
 

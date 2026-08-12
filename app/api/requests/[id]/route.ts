@@ -55,18 +55,24 @@ export async function PATCH(
   }
 
   if (action === "resolve") {
-    // Optional: who marked it resolved (for the tracking view). Falls back to
-    // the helper who claimed it, or "Anónimo" if nobody identified themselves.
-    const resolvedBy =
-      String(body.resolvedBy ?? "").trim() || null;
+    // Who resolved it is required for accountability in the tracking view.
+    const resolvedBy = String(body.resolvedBy ?? "").trim();
+    const resolvedPhone = String(body.resolvedPhone ?? "").trim();
+    if (!resolvedBy || !resolvedPhone) {
+      return NextResponse.json(
+        { error: "Falta nombre o teléfono de quien resolvió" },
+        { status: 400 }
+      );
+    }
     const { rows } = await pool.query(
       `UPDATE requests
          SET status = 'resolved',
-             resolved_by = COALESCE($2, helper_name, 'Anónimo'),
+             resolved_by = $2,
+             resolved_phone = $3,
              resolved_at = now(),
              updated_at = now()
        WHERE id = $1 RETURNING *`,
-      [id, resolvedBy]
+      [id, resolvedBy, resolvedPhone]
     );
     if (rows.length === 0) {
       return NextResponse.json({ error: "No existe" }, { status: 404 });
@@ -78,7 +84,8 @@ export async function PATCH(
     const { rows } = await pool.query(
       `UPDATE requests
          SET status = 'open', helper_name = NULL, helper_phone = NULL,
-             claimed_at = NULL, resolved_by = NULL, resolved_at = NULL, updated_at = now()
+             claimed_at = NULL, resolved_by = NULL, resolved_phone = NULL,
+             resolved_at = NULL, updated_at = now()
        WHERE id = $1 RETURNING *`,
       [id]
     );

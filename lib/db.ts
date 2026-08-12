@@ -50,6 +50,20 @@ async function ensureSchema(): Promise<void> {
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS resolved_by    TEXT;
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS resolved_phone TEXT;
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS resolved_at    TIMESTAMPTZ;
+
+    -- Target headcount for 'voluntarios' requests (how many are needed).
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS volunteers_needed INTEGER;
+
+    -- People who applied as volunteers to a request. Cascade so deleting a
+    -- request also removes its applicants.
+    CREATE TABLE IF NOT EXISTS applications (
+      id         SERIAL PRIMARY KEY,
+      request_id INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+      name       TEXT NOT NULL,
+      phone      TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS applications_request_idx ON applications (request_id);
   `);
 }
 

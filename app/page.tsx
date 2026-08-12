@@ -207,8 +207,12 @@ function NewRequestForm({
   const [location, setLocation] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [volunteersNeeded, setVolunteersNeeded] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // The volunteer headcount field only shows for a "voluntarios" need.
+  const showVolunteersField = kind === "need" && type === "voluntarios";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -225,6 +229,9 @@ function NewRequestForm({
           location,
           contactName,
           contactPhone,
+          volunteersNeeded: showVolunteersField
+            ? Number(volunteersNeeded)
+            : undefined,
         }),
       });
       if (!res.ok) {
@@ -278,6 +285,20 @@ function NewRequestForm({
         />
       </div>
 
+      {showVolunteersField && (
+        <div className="field">
+          <label>¿Cuántos voluntarios necesitás?</label>
+          <input
+            value={volunteersNeeded}
+            onChange={(e) => setVolunteersNeeded(e.target.value)}
+            placeholder="Ej: 10"
+            inputMode="numeric"
+            type="number"
+            min={1}
+          />
+        </div>
+      )}
+
       <div className="row">
         <div className="field">
           <label>Tu nombre</label>
@@ -322,8 +343,43 @@ function RequestCard({
   const [helperPhone, setHelperPhone] = useState("");
   const [resolvedByName, setResolvedByName] = useState("");
   const [resolvedByPhone, setResolvedByPhone] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [applicantName, setApplicantName] = useState("");
+  const [applicantPhone, setApplicantPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isVolunteer =
+    r.type === "voluntarios" &&
+    r.volunteersNeeded != null &&
+    r.volunteersNeeded > 0;
+  const got = r.applicants.length;
+  const need = r.volunteersNeeded ?? 0;
+  const pct = need > 0 ? Math.min(100, Math.round((got / need) * 100)) : 0;
+
+  async function apply() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/requests/${r.id}/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: applicantName, phone: applicantPhone }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || "No se pudo aplicar");
+      }
+      setApplying(false);
+      setApplicantName("");
+      setApplicantPhone("");
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
@@ -368,6 +424,35 @@ function RequestCard({
       <p className="meta">
         👤 {r.contactName} · {r.contactPhone}
       </p>
+
+      {isVolunteer && (
+        <div className="vol">
+          <div className="vol-head">
+            <span>
+              👥 Voluntarios: <strong>{got}</strong> / {need} conseguidos
+            </span>
+            {got >= need && <span className="vol-full">✓ Cupo completo</span>}
+          </div>
+          <div className="vol-bar">
+            <div className="vol-bar-fill" style={{ width: `${pct}%` }} />
+          </div>
+          {r.applicants.length > 0 && (
+            <div className="vol-list">
+              {r.applicants.map((a) => (
+                <a
+                  key={a.id}
+                  className="vol-chip"
+                  href={`https://wa.me/${whatsappNumber(a.phone)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {a.name} 💬
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {r.status === "claimed" && (
         <div className="claimed-note">
@@ -420,6 +505,39 @@ function RequestCard({
             </button>
           </div>
         </div>
+      ) : applying ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="field">
+            <label>Tu nombre</label>
+            <input
+              value={applicantName}
+              onChange={(e) => setApplicantName(e.target.value)}
+              placeholder="Nombre"
+            />
+          </div>
+          <div className="field">
+            <label>Tu WhatsApp</label>
+            <input
+              value={applicantPhone}
+              onChange={(e) => setApplicantPhone(e.target.value)}
+              placeholder="Ej: +54 9 11 1234 5678"
+              inputMode="tel"
+            />
+          </div>
+          <div className="actions">
+            <button
+              className="btn-primary"
+              style={{ width: "auto" }}
+              onClick={apply}
+              disabled={busy || !applicantName || !applicantPhone}
+            >
+              Confirmar
+            </button>
+            <button className="btn-secondary" onClick={() => setApplying(false)} disabled={busy}>
+              Cancelar
+            </button>
+          </div>
+        </div>
       ) : resolving ? (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
@@ -464,15 +582,24 @@ function RequestCard({
           <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
             💬 Contactar por WhatsApp
           </a>
-          {r.status === "open" && (
-            <button
-              className="btn-secondary"
-              onClick={() => setClaiming(true)}
-              disabled={busy}
-            >
-              {copy.takeBtn}
-            </button>
-          )}
+          {r.status === "open" &&
+            (isVolunteer ? (
+              <button
+                className="btn-secondary"
+                onClick={() => setApplying(true)}
+                disabled={busy}
+              >
+                🙋 Aplicar como voluntario
+              </button>
+            ) : (
+              <button
+                className="btn-secondary"
+                onClick={() => setClaiming(true)}
+                disabled={busy}
+              >
+                {copy.takeBtn}
+              </button>
+            ))}
           <button
             className="btn-green"
             onClick={() => {

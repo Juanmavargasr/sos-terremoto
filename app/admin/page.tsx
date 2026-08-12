@@ -13,7 +13,15 @@ const STATUS_LABEL: Record<HelpRequest["status"], string> = {
 export default async function AdminPage() {
   const pool = await getPool();
   const { rows } = await pool.query(
-    `SELECT * FROM requests ORDER BY created_at DESC`
+    `SELECT r.*,
+       COALESCE(
+         (SELECT json_agg(json_build_object(
+                   'id', a.id, 'name', a.name, 'phone', a.phone, 'createdAt', a.created_at
+                 ) ORDER BY a.created_at)
+          FROM applications a WHERE a.request_id = r.id),
+         '[]'::json
+       ) AS applicants
+     FROM requests r ORDER BY r.created_at DESC`
   );
   const requests = rows.map(rowToRequest);
 
@@ -125,6 +133,22 @@ export default async function AdminPage() {
                     )}
                   </span>
                 </div>
+                {r.type === "voluntarios" && r.volunteersNeeded != null && (
+                  <div className="track-row">
+                    <span className="track-label">Voluntarios</span>
+                    <span className="track-val">
+                      <strong>{r.applicants.length}</strong> / {r.volunteersNeeded} conseguidos
+                      {r.applicants.length > 0 && (
+                        <>
+                          {" — "}
+                          {r.applicants
+                            .map((a) => `${a.name} (${a.phone})`)
+                            .join(", ")}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="admin-actions">

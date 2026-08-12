@@ -24,20 +24,28 @@ export async function GET(req: NextRequest) {
 
   const conditions: string[] = [];
   const params: unknown[] = [];
-  if (!includeResolved) conditions.push(`status <> 'resolved'`);
+  if (!includeResolved) conditions.push(`r.status <> 'resolved'`);
   if (kind) {
     params.push(kind);
-    conditions.push(`kind = $${params.length}`);
+    conditions.push(`r.kind = $${params.length}`);
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // Active first (open, then claimed), resolved always at the bottom.
-  // Newest first within each group.
+  // Newest first within each group. Applicants pulled in one query via json_agg.
   const pool = await getPool();
   const { rows } = await pool.query(
-    `SELECT * FROM requests ${where}
-     ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'claimed' THEN 1 ELSE 2 END,
-              created_at DESC`,
+    `SELECT r.*,
+       COALESCE(
+         (SELECT json_agg(json_build_object(
+                   'id', a.id, 'name', a.name, 'phone', a.phone, 'createdAt', a.created_at
+                 ) ORDER BY a.created_at)
+          FROM applications a WHERE a.request_id = r.id),
+         '[]'::json
+       ) AS applicants
+     FROM requests r ${where}
+     ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'claimed' THEN 1 ELSE 2 END,
+              r.created_at DESC`,
     params
   );
 
@@ -71,12 +79,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Volunteer headcount only applies to 'voluntarios' needs; ignored otherwise.
+  let volunteersNeeded: number | null = null;
+  if (type === "voluntarios" && kind === "need") {
+    const n = Math.floor(Number(body.volunteersNeeded));
+    if (Number.isFinite(n) && n > 0) volunteersNeeded = n;
+  }
+
   const pool = await getPool();
   const { rows } = await pool.query(
-    `INSERT INTO requests (kind, type, description, location, contact_name, contact_phone)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO requests (kind, type, description, location, contact_name, contact_phone, volunteers_needed)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING *`,
-    [kind, type, description, location, contactName, contactPhone]
+    [kind, type, description, location, contactName, contactPhone, volunteersNeeded]
   );
 
   return NextResponse.json(rowToRequest(rows[0]), { status: 201 });

@@ -3,15 +3,23 @@ export type RequestType =
   | "voluntarios"
   | "rescatistas"
   | "insumo"
+  | "agua"
+  | "comida"
+  | "medicamentos"
+  | "alojamiento"
   | "escombros"
   | "volqueta"
   | "maquinaria"
   | "medico"
   | "otro";
 export type RequestStatus = "open" | "claimed" | "resolved";
+// 'need' = alguien necesita ayuda · 'offer' = alguien ofrece recursos.
+export type RequestKind = "need" | "offer";
+export const REQUEST_KINDS: RequestKind[] = ["need", "offer"];
 
 export interface HelpRequest {
   id: number;
+  kind: RequestKind;
   type: RequestType;
   description: string;
   location: string;
@@ -33,6 +41,10 @@ export const REQUEST_TYPES: RequestType[] = [
   "voluntarios",
   "rescatistas",
   "insumo",
+  "agua",
+  "comida",
+  "medicamentos",
+  "alojamiento",
   "escombros",
   "volqueta",
   "maquinaria",
@@ -45,6 +57,10 @@ export const TYPE_LABELS: Record<RequestType, string> = {
   voluntarios: "Voluntarios",
   rescatistas: "Rescatistas",
   insumo: "Insumo",
+  agua: "Agua",
+  comida: "Comida",
+  medicamentos: "Medicamentos",
+  alojamiento: "Alojamiento",
   escombros: "Remover escombros",
   volqueta: "Volquetas",
   maquinaria: "Maquinaria pesada",
@@ -65,6 +81,7 @@ function toIso(v: unknown): string | null {
 export function rowToRequest(row: any): HelpRequest {
   return {
     id: row.id,
+    kind: row.kind === "offer" ? "offer" : "need",
     type: row.type,
     description: row.description,
     location: row.location,

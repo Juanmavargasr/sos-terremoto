@@ -349,6 +349,34 @@ button:disabled {
   }
 }
 
+.kind-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+
+.kind-btn {
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.kind-btn.active {
+  border-color: var(--red);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fff;
+}
+
+.kind-btn.active.offer {
+  border-color: var(--green);
+  background: rgba(34, 197, 94, 0.16);
+}
+
 .toggle-form {
   width: 100%;
   margin-bottom: 8px;
@@ -401,6 +429,16 @@ button:disabled {
 .badge.resolved {
   background: rgba(34, 197, 94, 0.16);
   color: #86efac;
+}
+
+.badge.kind-offer {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+.badge.kind-need {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
 }
 
 .track {

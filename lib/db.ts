@@ -1,0 +1,55 @@
+import { Pool } from "pg";
+
+// Reuse a single pool across hot reloads / serverless invocations.
+declare global {
+  // eslint-disable-next-line no-var
+  var _pgPool: Pool | undefined;
+  // eslint-disable-next-line no-var
+  var _pgInit: Promise<void> | undefined;
+}
+
+const connectionString = process.env.DATABASE_URL;
+
+const pool =
+  global._pgPool ??
+  new Pool({
+    connectionString,
+    // Managed Postgres (Railway/Neon/Supabase) requires SSL; local does not.
+    ssl:
+      connectionString && !/localhost|127\.0\.0\.1/.test(connectionString)
+        ? { rejectUnauthorized: false }
+        : false,
+  });
+
+if (process.env.NODE_ENV !== "production") global._pgPool = pool;
+
+// Create the table on first use so there are no separate migration steps.
+async function ensureSchema(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS requests (
+      id           SERIAL PRIMARY KEY,
+      type         TEXT NOT NULL,
+      description  TEXT NOT NULL,
+      location     TEXT NOT NULL,
+      contact_name TEXT NOT NULL,
+      contact_phone TEXT NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'open',
+      helper_name  TEXT,
+      helper_phone TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS requests_status_idx ON requests (status);
+  `);
+}
+
+export async function getPool(): Promise<Pool> {
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL is not set. Add a Postgres database and set DATABASE_URL."
+    );
+  }
+  if (!global._pgInit) global._pgInit = ensureSchema();
+  await global._pgInit;
+  return pool;
+}

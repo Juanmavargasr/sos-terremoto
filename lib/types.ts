@@ -1,0 +1,52 @@
+export type RequestType = "transporte" | "voluntarios" | "rescatistas" | "insumo";
+export type RequestStatus = "open" | "claimed" | "resolved";
+
+export interface HelpRequest {
+  id: number;
+  type: RequestType;
+  description: string;
+  location: string;
+  contactName: string;
+  contactPhone: string;
+  status: RequestStatus;
+  helperName: string | null;
+  helperPhone: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const REQUEST_TYPES: RequestType[] = [
+  "transporte",
+  "voluntarios",
+  "rescatistas",
+  "insumo",
+];
+
+export const TYPE_LABELS: Record<RequestType, string> = {
+  transporte: "Transporte",
+  voluntarios: "Voluntarios",
+  rescatistas: "Rescatistas",
+  insumo: "Insumo",
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function rowToRequest(row: any): HelpRequest {
+  return {
+    id: row.id,
+    type: row.type,
+    description: row.description,
+    location: row.location,
+    contactName: row.contact_name,
+    contactPhone: row.contact_phone,
+    status: row.status,
+    helperName: row.helper_name,
+    helperPhone: row.helper_phone,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+// Strip everything but digits so we can build a wa.me/<number> link.
+export function whatsappNumber(phone: string): string {
+  return phone.replace(/\D/g, "");
+}

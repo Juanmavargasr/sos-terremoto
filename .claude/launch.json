@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sos-terremoto",
+      "autoPort": true,
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "DATABASE_URL=postgresql://postgres:pass@localhost:5460/sos npm run dev"
+      ],
+      "port": 3000
+    }
+  ]
+}

@@ -1,27 +1,48 @@
-# SOS Terremoto — Tablero de solicitudes de ayuda
+# SOS Terremoto — Tablero de ayuda en emergencias
 
-App web mínima para coordinar ayuda tras un terremoto. La gente **publica**
-solicitudes (transporte, voluntarios, rescatistas o insumos), quienes pueden
-ayudar las **toman**, se **contactan por WhatsApp** con quien la hizo, y luego
-las **marcan como resueltas** para que desaparezcan del tablero. El tablero se
-actualiza solo cada 5 segundos, así que todos ven lo mismo en vivo.
+App web mínima para coordinar ayuda tras un terremoto. Sin login, sin fricción:
+la gente publica lo que **necesita** o lo que **ofrece**, se contacta por
+**WhatsApp**, y marca lo resuelto para que todos vean el estado real. Los
+tableros se actualizan solos cada pocos segundos, así que todos ven lo mismo en
+vivo.
 
 Stack: **Next.js 14** + **Postgres**. Un solo repo, deploy en Railway o Vercel.
 
 ---
 
-## Tipos de solicitud
-- **Transporte** — mover algo de un lado a otro
-- **Voluntarios** — se necesita gente en un lugar
-- **Rescatistas** — se necesitan rescatistas en un lugar
-- **Insumo** — se necesita un recurso (agua, comida, frazadas…) en un lugar
+## Módulos
 
-## Flujo
-1. Cualquiera toca **+ Publicar una solicitud** y completa qué, dónde y su WhatsApp.
-2. Aparece en el tablero para todos.
-3. Quien ayuda toca **Contactar por WhatsApp** (abre el chat directo) y/o
-   **Tomar esta solicitud** (queda "En proceso" para no duplicar esfuerzos).
-4. Cuando se resolvió, cualquiera toca **Marcar como resuelta** y sale del tablero.
+### 🆘 Necesito ayuda / 🤝 Ofrezco ayuda
+Dos tableros con la misma mecánica:
+
+- **Necesito ayuda**: publicás qué necesitás (agua, comida, medicamentos,
+  transporte, maquinaria, rescatistas, voluntarios…), dónde y tu WhatsApp.
+  Quien puede ayudar la **toma** (queda "En proceso" para no duplicar
+  esfuerzos) y se contacta directo.
+- **Ofrezco ayuda**: publicás recursos disponibles; quien los necesita los toma.
+
+Las solicitudes resueltas no desaparecen: quedan al final del tablero marcadas
+como **✓ Completada**, con quién las resolvió. Podés filtrar por categoría con
+los chips.
+
+Al abrir la app por primera vez aparece un popup que explica este flujo
+(reabrible desde **¿Cómo funciona?** en el header).
+
+### 🙋 Voluntarios
+Las solicitudes de tipo **voluntarios** llevan un contador de cupo: cuántas
+personas se necesitan vs. cuántas ya aplicaron. Cada voluntario aplica con su
+nombre y WhatsApp, y queda visible para coordinar.
+
+### 🔍 Personas desaparecidas (`/personas`)
+Reportes con foto (se comprime en el navegador antes de subir), descripción y
+último lugar/momento donde se la vio. Cualquiera puede aportar un
+**avistamiento** ("Tengo información") o marcarla como **encontrada**.
+
+### 🛠 Panel de administración (`/admin`)
+Vista de auditoría protegida con contraseña (HTTP Basic): totales, quién tomó y
+resolvió cada solicitud, lista de voluntarios aplicados, y borrado de
+publicaciones. Requiere la variable `ADMIN_PASSWORD` — sin ella el panel
+responde 503.
 
 ---
 
@@ -30,14 +51,15 @@ Stack: **Next.js 14** + **Postgres**. Un solo repo, deploy en Railway o Vercel.
 2. En [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo**.
 3. Dentro del proyecto → **New** → **Database** → **PostgreSQL**.
    Railway inyecta `DATABASE_URL` automáticamente en el servicio.
-4. Railway detecta Next.js y hace build/deploy solo. Listo, tenés URL pública.
+4. En **Variables** del servicio agregá `ADMIN_PASSWORD` (para `/admin`).
+5. Railway detecta Next.js y hace build/deploy solo. Listo, tenés URL pública.
 
-> La tabla `requests` se crea sola en el primer request. No hay migraciones.
+> El schema se crea solo en el primer request. No hay migraciones.
 
 ## Desplegar en Vercel
 1. Necesitás un Postgres. Gratis: creá uno en [neon.tech](https://neon.tech) y copiá el connection string.
 2. Importá el repo en [vercel.com](https://vercel.com).
-3. En **Settings → Environment Variables** agregá `DATABASE_URL` con la URL de Neon.
+3. En **Settings → Environment Variables** agregá `DATABASE_URL` (URL de Neon) y `ADMIN_PASSWORD`.
 4. Deploy.
 
 ---
@@ -47,21 +69,28 @@ Stack: **Next.js 14** + **Postgres**. Un solo repo, deploy en Railway o Vercel.
 # 1. Postgres local (o usá una URL de Neon)
 docker run -e POSTGRES_PASSWORD=pass -e POSTGRES_DB=sos -p 5432:5432 -d postgres
 
-# 2. Variable de entorno
+# 2. Variables de entorno
 echo 'DATABASE_URL=postgresql://postgres:pass@localhost:5432/sos' > .env.local
+echo 'ADMIN_PASSWORD=elegí-una' >> .env.local
 
 # 3. Instalar y arrancar
 npm install
 npm run dev
 ```
-Abrí http://localhost:3000
+Abrí la URL que imprime `next dev` (por defecto http://localhost:3000).
 
 ---
 
 ## Variables de entorno
-| Variable       | Descripción                                   |
-| -------------- | --------------------------------------------- |
-| `DATABASE_URL` | Connection string de Postgres. **Obligatoria.** |
+| Variable         | Descripción                                                        |
+| ---------------- | ------------------------------------------------------------------ |
+| `DATABASE_URL`   | Connection string de Postgres. **Obligatoria.**                     |
+| `ADMIN_PASSWORD` | Contraseña del panel `/admin`. Sin ella el panel devuelve 503.      |
+
+## Contribuir
+El repo es abierto: fork + PR contra `main`, con al menos una aprobación de un
+maintainer para mergear. Leé [CONTRIBUTING.md](CONTRIBUTING.md) para el flujo
+completo y las pautas.
 
 ## Notas
 - Sin login: cualquiera con el link publica, toma o resuelve. Es lo correcto
@@ -69,3 +98,5 @@ Abrí http://localhost:3000
   el mismo WhatsApp donde hoy coordinan.
 - Los teléfonos se muestran para poder contactarse; el botón de WhatsApp arma
   `wa.me/<numero>` quitando todo lo que no sea dígito.
+- Las fotos de personas se guardan en Postgres (base64) y se sirven por
+  endpoint con caché; no hace falta object storage.

@@ -3,9 +3,11 @@ import { getPool } from "@/lib/db";
 import {
   REQUEST_TYPES,
   REQUEST_KINDS,
+  CITIES,
   rowToRequest,
   RequestType,
   RequestKind,
+  City,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -86,6 +88,7 @@ export async function POST(req: NextRequest) {
   const kindRaw = String(body.kind ?? "need").trim() as RequestKind;
   const kind = REQUEST_KINDS.includes(kindRaw) ? kindRaw : "need";
   const type = String(body.type ?? "").trim() as RequestType;
+  const city = String(body.city ?? "").trim() as City;
   const description = String(body.description ?? "").trim();
   const location = String(body.location ?? "").trim();
   const contactName = String(body.contactName ?? "").trim();
@@ -93,6 +96,12 @@ export async function POST(req: NextRequest) {
 
   if (!REQUEST_TYPES.includes(type)) {
     return NextResponse.json({ error: "Tipo inválido" }, { status: 400 });
+  }
+  if (!CITIES.includes(city)) {
+    return NextResponse.json(
+      { error: "Elegí en qué ciudad estás" },
+      { status: 400 }
+    );
   }
   if (!description || !location || !contactName || !contactPhone) {
     return NextResponse.json(
@@ -110,10 +119,10 @@ export async function POST(req: NextRequest) {
 
   const pool = await getPool();
   const { rows } = await pool.query(
-    `INSERT INTO requests (kind, type, description, location, contact_name, contact_phone, volunteers_needed)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO requests (kind, type, city, description, location, contact_name, contact_phone, volunteers_needed)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
-    [kind, type, description, location, contactName, contactPhone, volunteersNeeded]
+    [kind, type, city, description, location, contactName, contactPhone, volunteersNeeded]
   );
 
   return NextResponse.json(rowToRequest(rows[0]), { status: 201 });

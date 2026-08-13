@@ -54,6 +54,9 @@ async function ensureSchema(): Promise<void> {
     -- Target headcount for 'voluntarios' requests (how many are needed).
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS volunteers_needed INTEGER;
 
+    -- City classification; existing rows predate it and default to Pereira.
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT 'pereira';
+
     -- People who applied as volunteers to a request. Cascade so deleting a
     -- request also removes its applicants.
     CREATE TABLE IF NOT EXISTS applications (

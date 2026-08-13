@@ -15,6 +15,16 @@ export type RequestType =
   | "psicologico"
   | "otro";
 export type RequestStatus = "open" | "claimed" | "resolved";
+
+// City the request belongs to; 'otra' covers anywhere else.
+export const CITIES = ["pereira", "dosquebradas", "otra"] as const;
+export type City = (typeof CITIES)[number];
+
+export const CITY_LABELS: Record<City, string> = {
+  pereira: "Pereira",
+  dosquebradas: "Dosquebradas",
+  otra: "Otra",
+};
 // 'need' = alguien necesita ayuda · 'offer' = alguien ofrece recursos.
 export type RequestKind = "need" | "offer";
 export const REQUEST_KINDS: RequestKind[] = ["need", "offer"];
@@ -24,6 +34,7 @@ export interface HelpRequest {
   kind: RequestKind;
   type: RequestType;
   description: string;
+  city: City;
   location: string;
   contactName: string;
   contactPhone: string;
@@ -100,6 +111,8 @@ export function rowToRequest(row: any): HelpRequest {
     kind: row.kind === "offer" ? "offer" : "need",
     type: row.type,
     description: row.description,
+    // Rows created before the city column existed default to Pereira.
+    city: row.city ?? "pereira",
     location: row.location,
     contactName: row.contact_name,
     contactPhone: row.contact_phone,

@@ -5,8 +5,11 @@ import {
   HelpRequest,
   RequestType,
   RequestKind,
+  City,
   REQUEST_TYPES,
   TYPE_LABELS,
+  CITIES,
+  CITY_LABELS,
   whatsappNumber,
 } from "@/lib/types";
 
@@ -65,6 +68,7 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const [cityFilter, setCityFilter] = useState<"all" | City>("all");
   const [showForm, setShowForm] = useState(false);
   const [showIntro, setShowIntro] = useState(false);
 
@@ -171,10 +175,12 @@ export default function Home() {
 
   const filtered = useMemo(
     () =>
-      filter === "all"
-        ? requests
-        : requests.filter((r) => r.type === filter),
-    [requests, filter]
+      requests.filter(
+        (r) =>
+          (filter === "all" || r.type === filter) &&
+          (cityFilter === "all" || r.city === cityFilter)
+      ),
+    [requests, filter, cityFilter]
   );
 
   return (
@@ -203,6 +209,7 @@ export default function Home() {
             setKind("need");
             setShowForm(false);
             setFilter("all");
+            setCityFilter("all");
           }}
         >
           🆘 Necesito ayuda
@@ -213,6 +220,7 @@ export default function Home() {
             setKind("offer");
             setShowForm(false);
             setFilter("all");
+            setCityFilter("all");
           }}
         >
           🤝 Ofrezco ayuda
@@ -238,6 +246,24 @@ export default function Home() {
       )}
 
       <div className="section-title">{copy.sectionTitle}</div>
+
+      <div className="filters">
+        <span
+          className={`chip ${cityFilter === "all" ? "active" : ""}`}
+          onClick={() => setCityFilter("all")}
+        >
+          Todas
+        </span>
+        {CITIES.map((c) => (
+          <span
+            key={c}
+            className={`chip ${cityFilter === c ? "active" : ""}`}
+            onClick={() => setCityFilter(c)}
+          >
+            📍 {CITY_LABELS[c]}
+          </span>
+        ))}
+      </div>
 
       <div className="filters">
         <span
@@ -349,6 +375,8 @@ function NewRequestForm({
   onCreated: () => void;
 }) {
   const [type, setType] = useState<RequestType>("insumo");
+  // No default city: the publisher has to pick one consciously.
+  const [city, setCity] = useState<City | null>(null);
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [contactName, setContactName] = useState("");
@@ -363,6 +391,10 @@ function NewRequestForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!city) {
+      setError("Elegí en qué ciudad estás");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/requests", {
@@ -371,6 +403,7 @@ function NewRequestForm({
         body: JSON.stringify({
           kind,
           type,
+          city,
           description,
           location,
           contactName,
@@ -419,6 +452,21 @@ function NewRequestForm({
           placeholder={copy.descPlaceholder}
           required
         />
+      </div>
+
+      <div className="field">
+        <label>¿En qué ciudad?</label>
+        <div className="type-picker">
+          {CITIES.map((c) => (
+            <div
+              key={c}
+              className={`type-option ${city === c ? "active" : ""}`}
+              onClick={() => setCity(c)}
+            >
+              📍 {CITY_LABELS[c]}
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="field">
@@ -565,7 +613,7 @@ function RequestCard({
 
       <p className="desc">{r.description}</p>
       <p className="meta">
-        📍 <strong>{r.location}</strong>
+        📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
       </p>
       <p className="meta">
         👤 {r.contactName} · {r.contactPhone}

@@ -542,6 +542,11 @@ button:disabled {
   margin-bottom: 8px;
 }
 
+.load-more {
+  width: 100%;
+  margin-top: 12px;
+}
+
 /* --- Admin panel --- */
 .admin-summary {
   display: grid;

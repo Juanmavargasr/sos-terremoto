@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   HelpRequest,
   RequestType,
@@ -56,7 +56,13 @@ const KIND_COPY: Record<
 
 export default function Home() {
   const [kind, setKind] = useState<RequestKind>("need");
-  const [requests, setRequests] = useState<HelpRequest[]>([]);
+  // `head` = live poll (active + newest resolved). `more` = older resolved
+  // loaded via infinite scroll, kept across polls.
+  const [head, setHead] = useState<HelpRequest[]>([]);
+  const [more, setMore] = useState<HelpRequest[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [reachedEnd, setReachedEnd] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [showForm, setShowForm] = useState(false);
@@ -65,10 +71,14 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/requests?kind=${kind}&includeResolved=true`, {
+      const res = await fetch(`/api/requests?kind=${kind}`, {
         cache: "no-store",
       });
-      if (res.ok) setRequests(await res.json());
+      if (res.ok) {
+        const data = await res.json();
+        setHead(data.items);
+        setHasMore(data.hasMore);
+      }
     } catch {
       // ignore transient network errors; next poll retries
     } finally {
@@ -79,10 +89,66 @@ export default function Home() {
   // Poll so everyone shares the same live board.
   useEffect(() => {
     setLoaded(false);
+    setMore([]);
+    setReachedEnd(false);
     load();
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
+
+  // The head fetch always reports "more" when page 1 of resolved is full, so
+  // gate the load-more control on whether we've already paged to the end.
+  const canLoadMore = hasMore && !reachedEnd;
+
+  // Merge head + older pages, de-duplicated by id (head wins).
+  const requests = useMemo(() => {
+    const seen = new Set<number>();
+    const out: HelpRequest[] = [];
+    for (const r of [...head, ...more]) {
+      if (seen.has(r.id)) continue;
+      seen.add(r.id);
+      out.push(r);
+    }
+    return out;
+  }, [head, more]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || reachedEnd) return;
+    setLoadingMore(true);
+    try {
+      const resolvedIds = requests
+        .filter((r) => r.status === "resolved")
+        .map((r) => r.id);
+      if (resolvedIds.length === 0) return;
+      const cursor = Math.min(...resolvedIds);
+      const res = await fetch(
+        `/api/requests?kind=${kind}&resolvedBefore=${cursor}`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMore((m) => [...m, ...data.items]);
+        if (!data.hasMore) setReachedEnd(true);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [kind, hasMore, reachedEnd, loadingMore, requests]);
+
+  // Infinite scroll: load older resolved when the sentinel scrolls into view.
+  const sentinelRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !canLoadMore) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "300px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [canLoadMore, loadMore]);
 
   const filtered = useMemo(
     () =>
@@ -180,16 +246,28 @@ export default function Home() {
           {copy.emptyDone}
         </div>
       ) : (
-        <div className="list">
-          {filtered.map((r) => (
-            <RequestCard
-              key={r.id}
-              request={r}
-              copy={copy}
-              onChanged={load}
-            />
-          ))}
-        </div>
+        <>
+          <div className="list">
+            {filtered.map((r) => (
+              <RequestCard
+                key={r.id}
+                request={r}
+                copy={copy}
+                onChanged={load}
+              />
+            ))}
+          </div>
+          {canLoadMore && (
+            <button
+              ref={sentinelRef}
+              className="btn-secondary load-more"
+              onClick={loadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Cargando más…" : "Ver más completadas"}
+            </button>
+          )}
+        </>
       )}
     </div>
   );

@@ -27,7 +27,10 @@ export default async function AdminPage() {
   const requests = rows.map(rowToRequest);
 
   const { rows: personRows } = await pool.query(
-    `SELECT p.*,
+    `SELECT p.id, p.name, p.age, p.description, p.last_seen_location,
+       p.last_seen_at, p.reporter_name, p.reporter_phone, p.status,
+       p.found_note, p.found_at, p.created_at, p.updated_at,
+       (p.photo IS NOT NULL) AS has_photo,
        COALESCE(
          (SELECT json_agg(json_build_object(
                    'id', t.id, 'name', t.name, 'phone', t.phone,

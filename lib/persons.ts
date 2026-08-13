@@ -43,7 +43,15 @@ export function rowToPerson(row: any): MissingPerson {
     lastSeenAt: row.last_seen_at ?? null,
     reporterName: row.reporter_name,
     reporterPhone: row.reporter_phone,
-    photo: row.photo ?? null,
+    // List queries select `has_photo` (a boolean) instead of the heavy base64
+    // and we expose a URL to the streaming photo endpoint. Single-row returns
+    // (create/patch) may carry the full data URL, which is fine as-is.
+    photo:
+      row.has_photo !== undefined
+        ? row.has_photo
+          ? `/api/persons/${row.id}/photo`
+          : null
+        : row.photo ?? null,
     status: row.status === "found" ? "found" : "missing",
     foundNote: row.found_note ?? null,
     foundAt: toIso(row.found_at),

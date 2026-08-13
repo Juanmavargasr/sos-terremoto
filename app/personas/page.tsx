@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MissingPerson } from "@/lib/persons";
+import { MessageCircle, CheckCircle2, Lightbulb } from "lucide-react";
+import { AccessibilityToolbar } from "@/app/components/AccessibilityToolbar";
 
 function waNumber(phone: string): string {
   return phone.replace(/\D/g, "");
@@ -129,6 +131,9 @@ export default function PersonasPage() {
         <div>
           <h1>Personas desaparecidas</h1>
           <p>Reportá y ayudá a encontrar personas tras el terremoto</p>
+        </div>
+        <div style={{ marginLeft: "auto" }}>
+          <AccessibilityToolbar />
         </div>
       </header>
 
@@ -543,17 +548,20 @@ function PersonCard({
       ) : (
         <div className="actions">
           <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
-            💬 Contactar a quien reporta
+            <MessageCircle size={16} />
+            Contactar a quien reporta
           </a>
           <button
             className="btn-secondary"
             onClick={() => setTipping(true)}
             disabled={busy}
           >
-            💡 Tengo información
+            <Lightbulb size={16} />
+            Tengo información
           </button>
-          <button className="btn-green" onClick={() => setFinding(true)} disabled={busy}>
-            ✓ Marcar como encontrada
+          <button className="btn-resolve" onClick={() => setFinding(true)} disabled={busy}>
+            <CheckCircle2 size={16} />
+            Marcar como encontrada
           </button>
         </div>
       )}

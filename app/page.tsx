@@ -12,6 +12,21 @@ import {
   CITY_LABELS,
   whatsappNumber,
 } from "@/lib/types";
+import { CategoryBadge, CATEGORY_META } from "@/lib/categories";
+import { AccessibilityToolbar } from "@/app/components/AccessibilityToolbar";
+import {
+  MessageCircle,
+  CheckCircle2,
+  HandHeart,
+  MapPin,
+  User,
+  Plus,
+  Search,
+  Users,
+  Clock,
+  Sparkles,
+  Layers,
+} from "lucide-react";
 
 type Filter = "all" | RequestType;
 
@@ -33,24 +48,24 @@ const KIND_COPY: Record<
 > = {
   need: {
     subtitle: "Solicitudes de ayuda abiertas · tomá una y ayudá",
-    publishBtn: "+ Publicar una solicitud",
+    publishBtn: "Publicar una solicitud",
     sectionTitle: "Solicitudes activas",
     formQuestion: "¿Qué se necesita?",
     descPlaceholder: "Ej: Se necesitan 20 botellas de agua y frazadas",
     submit: "Publicar solicitud",
-    takeBtn: "🙋 Tomar esta solicitud",
+    takeBtn: "Tomar esta solicitud",
     emptyTitle: "No hay solicitudes activas",
     emptyDone: "Todo atendido por ahora. 🙌",
     claimedPrefix: "Siendo atendida por",
   },
   offer: {
     subtitle: "Recursos disponibles · tomá lo que necesites",
-    publishBtn: "+ Publicar algo que tengo",
+    publishBtn: "Publicar algo que tengo",
     sectionTitle: "Disponibilidades activas",
     formQuestion: "¿Qué ofrecés?",
     descPlaceholder: "Ej: Tengo 200 botellas de agua para entregar",
     submit: "Publicar disponibilidad",
-    takeBtn: "🙌 Lo necesito · Tomar",
+    takeBtn: "Lo necesito · Tomar",
     emptyTitle: "No hay disponibilidades activas",
     emptyDone: "Por ahora nadie publicó recursos.",
     claimedPrefix: "Reservado por",
@@ -191,9 +206,12 @@ export default function Home() {
           <h1>SOS Terremoto</h1>
           <p>{copy.subtitle}</p>
         </div>
-        <button className="how-btn" onClick={() => setShowIntro(true)}>
-          ¿Cómo funciona?
-        </button>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+          <AccessibilityToolbar />
+          <button className="how-btn" onClick={() => setShowIntro(true)}>
+            ¿Cómo funciona?
+          </button>
+        </div>
       </header>
 
       {showIntro && <IntroModal onClose={dismissIntro} />}
@@ -270,17 +288,23 @@ export default function Home() {
           className={`chip ${filter === "all" ? "active" : ""}`}
           onClick={() => setFilter("all")}
         >
-          Todas
+          <Layers className="chip-icon" size={14} />
+          Todas las categorías
         </span>
-        {REQUEST_TYPES.map((t) => (
-          <span
-            key={t}
-            className={`chip ${filter === t ? "active" : ""}`}
-            onClick={() => setFilter(t)}
-          >
-            {TYPE_LABELS[t]}
-          </span>
-        ))}
+        {REQUEST_TYPES.map((t) => {
+          const meta = CATEGORY_META[t];
+          const Icon = meta.icon;
+          return (
+            <span
+              key={t}
+              className={`chip ${filter === t ? `active chip-group-${meta.group}` : ""}`}
+              onClick={() => setFilter(t)}
+            >
+              <Icon className="chip-icon" size={14} />
+              {meta.label}
+            </span>
+          );
+        })}
         <span className="live">
           <span className="dot" /> En vivo
         </span>
@@ -432,15 +456,21 @@ function NewRequestForm({
       <div className="field">
         <label>{copy.formQuestion}</label>
         <div className="type-picker">
-          {REQUEST_TYPES.map((t) => (
-            <div
-              key={t}
-              className={`type-option ${type === t ? "active" : ""}`}
-              onClick={() => setType(t)}
-            >
-              {TYPE_LABELS[t]}
-            </div>
-          ))}
+          {REQUEST_TYPES.map((t) => {
+            const meta = CATEGORY_META[t];
+            const Icon = meta.icon;
+            return (
+              <div
+                key={t}
+                className={`type-option ${type === t ? "active" : ""}`}
+                onClick={() => setType(t)}
+                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              >
+                <Icon size={16} />
+                <span>{meta.label}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -598,12 +628,13 @@ function RequestCard({
     }
   }
 
+  const meta = CATEGORY_META[r.type] || CATEGORY_META.otro;
   const waLink = `https://wa.me/${whatsappNumber(r.contactPhone)}`;
 
   return (
-    <div className={`request ${r.status}`}>
+    <div className={`request ${r.status} request-group-${meta.group}`}>
       <div className="request-head">
-        <span className="badge">{TYPE_LABELS[r.type]}</span>
+        <CategoryBadge type={r.type} />
         {r.status === "claimed" && <span className="badge claimed">En proceso</span>}
         {r.status === "resolved" && (
           <span className="badge resolved">✓ Completada</span>
@@ -774,28 +805,31 @@ function RequestCard({
       ) : (
         <div className="actions">
           <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
-            💬 Contactar por WhatsApp
+            <MessageCircle size={16} />
+            Contactar por WhatsApp
           </a>
           {r.status === "open" &&
             (isVolunteer ? (
               <button
-                className="btn-secondary"
+                className="btn-take"
                 onClick={() => setApplying(true)}
                 disabled={busy}
               >
-                🙋 Aplicar como voluntario
+                <Users size={16} />
+                Aplicar como voluntario
               </button>
             ) : (
               <button
-                className="btn-secondary"
+                className="btn-take"
                 onClick={() => setClaiming(true)}
                 disabled={busy}
               >
+                <HandHeart size={16} />
                 {copy.takeBtn}
               </button>
             ))}
           <button
-            className="btn-green"
+            className="btn-resolve"
             onClick={() => {
               setResolvedByName(r.helperName ?? "");
               setResolvedByPhone(r.helperPhone ?? "");
@@ -803,7 +837,8 @@ function RequestCard({
             }}
             disabled={busy}
           >
-            ✓ Marcar como resuelta
+            <CheckCircle2 size={16} />
+            Marcar como resuelta
           </button>
         </div>
       )}

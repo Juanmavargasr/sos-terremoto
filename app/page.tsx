@@ -102,6 +102,10 @@ export default function Home() {
         </div>
       </header>
 
+      <a href="/personas" className="person-link">
+        🔍 Personas desaparecidas — reportar o ayudar a buscar
+      </a>
+
       <div className="kind-switch">
         <button
           className={`kind-btn ${kind === "need" ? "active" : ""}`}

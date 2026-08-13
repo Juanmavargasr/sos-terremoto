@@ -1,5 +1,6 @@
 import { getPool } from "@/lib/db";
 import { rowToRequest, TYPE_LABELS, HelpRequest } from "@/lib/types";
+import { rowToPerson } from "@/lib/persons";
 import { AutoRefresh, LocalTime, DeleteButton } from "./client";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,21 @@ export default async function AdminPage() {
      FROM requests r ORDER BY r.created_at DESC`
   );
   const requests = rows.map(rowToRequest);
+
+  const { rows: personRows } = await pool.query(
+    `SELECT p.*,
+       COALESCE(
+         (SELECT json_agg(json_build_object(
+                   'id', t.id, 'name', t.name, 'phone', t.phone,
+                   'info', t.info, 'createdAt', t.created_at
+                 ) ORDER BY t.created_at DESC)
+          FROM person_tips t WHERE t.person_id = p.id),
+         '[]'::json
+       ) AS tips
+     FROM missing_persons p
+     ORDER BY CASE p.status WHEN 'missing' THEN 0 ELSE 1 END, p.created_at DESC`
+  );
+  const persons = personRows.map(rowToPerson);
 
   const total = requests.length;
   const open = requests.filter((r) => r.status === "open").length;
@@ -153,6 +169,48 @@ export default async function AdminPage() {
 
               <div className="admin-actions">
                 <DeleteButton id={r.id} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="section-title" style={{ marginTop: 32 }}>
+        Personas desaparecidas ({persons.length})
+      </div>
+
+      {persons.length === 0 ? (
+        <div className="empty">Sin reportes.</div>
+      ) : (
+        <div className="list">
+          {persons.map((p) => (
+            <div key={p.id} className="request">
+              <div className="request-head">
+                <span className={`badge ${p.status === "found" ? "resolved" : ""}`}>
+                  {p.status === "found" ? "✓ Encontrada" : "Buscando"}
+                </span>
+                <span className="time">#{p.id}</span>
+              </div>
+              <p className="desc">
+                {p.name}
+                {p.age != null ? `, ${p.age} años` : ""}
+              </p>
+              <p className="meta">{p.description}</p>
+              <p className="meta">
+                📍 <strong>{p.lastSeenLocation}</strong>
+                {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ""}
+              </p>
+              <p className="meta">
+                👤 Reporta: {p.reporterName} · {p.reporterPhone}
+              </p>
+              {p.tips.length > 0 && (
+                <p className="meta">
+                  💡 {p.tips.length} dato(s):{" "}
+                  {p.tips.map((t) => `${t.name} (${t.phone}): ${t.info}`).join(" | ")}
+                </p>
+              )}
+              <div className="admin-actions">
+                <DeleteButton id={p.id} resource="persons" />
               </div>
             </div>
           ))}

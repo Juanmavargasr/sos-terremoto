@@ -16,22 +16,26 @@ export function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
 // Delete button. Calls the protected DELETE endpoint via fetch — the admin
 // session cookie (set by middleware after Basic Auth) rides along automatically.
 // Confirms first so an accidental click can't wipe a real request.
-export function DeleteButton({ id }: { id: number }) {
+export function DeleteButton({
+  id,
+  resource = "requests",
+}: {
+  id: number;
+  resource?: "requests" | "persons";
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function onDelete() {
     if (
       typeof window !== "undefined" &&
-      !window.confirm(
-        "¿Eliminar esta solicitud definitivamente? No se puede deshacer."
-      )
+      !window.confirm("¿Eliminar esto definitivamente? No se puede deshacer.")
     ) {
       return;
     }
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/requests/${id}`, {
+      const res = await fetch(`/api/admin/${resource}/${id}`, {
         method: "DELETE",
       });
       if (!res.ok) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MissingPerson } from "@/lib/persons";
 
 function waNumber(phone: string): string {
@@ -41,14 +41,24 @@ async function downscaleImage(
 }
 
 export default function PersonasPage() {
-  const [persons, setPersons] = useState<MissingPerson[]>([]);
+  // `head` = live poll (all missing + newest found). `more` = older found via scroll.
+  const [head, setHead] = useState<MissingPerson[]>([]);
+  const [more, setMore] = useState<MissingPerson[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [reachedEnd, setReachedEnd] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const canLoadMore = hasMore && !reachedEnd;
 
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/persons", { cache: "no-store" });
-      if (res.ok) setPersons(await res.json());
+      if (res.ok) {
+        const data = await res.json();
+        setHead(data.items);
+        setHasMore(data.hasMore);
+      }
     } catch {
       // ignore transient errors
     } finally {
@@ -61,6 +71,53 @@ export default function PersonasPage() {
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
   }, [load]);
+
+  const persons = useMemo(() => {
+    const seen = new Set<number>();
+    const out: MissingPerson[] = [];
+    for (const p of [...head, ...more]) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+    return out;
+  }, [head, more]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || reachedEnd) return;
+    setLoadingMore(true);
+    try {
+      const foundIds = persons
+        .filter((p) => p.status === "found")
+        .map((p) => p.id);
+      if (foundIds.length === 0) return;
+      const cursor = Math.min(...foundIds);
+      const res = await fetch(`/api/persons?foundBefore=${cursor}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMore((m) => [...m, ...data.items]);
+        if (!data.hasMore) setReachedEnd(true);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, reachedEnd, loadingMore, persons]);
+
+  const sentinelRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !canLoadMore) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "300px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [canLoadMore, loadMore]);
 
   const missingCount = persons.filter((p) => p.status === "missing").length;
   const foundCount = persons.filter((p) => p.status === "found").length;
@@ -110,11 +167,23 @@ export default function PersonasPage() {
           Si buscás a alguien, tocá &quot;Reportar&quot;.
         </div>
       ) : (
-        <div className="list">
-          {persons.map((p) => (
-            <PersonCard key={p.id} person={p} onChanged={load} />
-          ))}
-        </div>
+        <>
+          <div className="list">
+            {persons.map((p) => (
+              <PersonCard key={p.id} person={p} onChanged={load} />
+            ))}
+          </div>
+          {canLoadMore && (
+            <button
+              ref={sentinelRef}
+              className="btn-secondary load-more"
+              onClick={loadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Cargando más…" : "Ver más encontradas"}
+            </button>
+          )}
+        </>
       )}
     </div>
   );
@@ -350,7 +419,12 @@ function PersonCard({
       <div className="person-main">
         {p.photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.photo} alt={p.name} className="person-photo" />
+          <img
+            src={p.photo}
+            alt={p.name}
+            className="person-photo"
+            loading="lazy"
+          />
         )}
         <div style={{ flex: 1 }}>
           <p className="person-name">

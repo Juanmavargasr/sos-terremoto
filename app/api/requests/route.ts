@@ -10,46 +10,68 @@ import {
 
 export const dynamic = "force-dynamic";
 
-// GET /api/requests?kind=need|offer&includeResolved=false
-// Returns open + claimed items of the given kind by default (what's still active).
+const RESOLVED_PAGE = 15;
+
+// GET /api/requests
+//   ?kind=need|offer          -> active (open+claimed, all) + newest RESOLVED_PAGE resolved
+//   &resolvedBefore=<id>      -> only older resolved (id < cursor), for infinite scroll
+// Response shape: { items, hasMore }.
 export async function GET(req: NextRequest) {
-  const includeResolved =
-    req.nextUrl.searchParams.get("includeResolved") === "true";
   const kindParam = req.nextUrl.searchParams.get("kind");
-  // No kind param => everything (used by the admin panel). Otherwise filter.
   const kind =
     kindParam && REQUEST_KINDS.includes(kindParam as RequestKind)
       ? (kindParam as RequestKind)
       : null;
+  const resolvedBeforeRaw = req.nextUrl.searchParams.get("resolvedBefore");
+  const resolvedBefore =
+    resolvedBeforeRaw != null ? Number(resolvedBeforeRaw) : NaN;
 
-  const conditions: string[] = [];
-  const params: unknown[] = [];
-  if (!includeResolved) conditions.push(`r.status <> 'resolved'`);
-  if (kind) {
-    params.push(kind);
-    conditions.push(`r.kind = $${params.length}`);
-  }
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const applicants = `COALESCE(
+       (SELECT json_agg(json_build_object(
+                 'id', a.id, 'name', a.name, 'phone', a.phone, 'createdAt', a.created_at
+               ) ORDER BY a.created_at)
+        FROM applications a WHERE a.request_id = r.id),
+       '[]'::json
+     ) AS applicants`;
 
-  // Active first (open, then claimed), resolved always at the bottom.
-  // Newest first within each group. Applicants pulled in one query via json_agg.
   const pool = await getPool();
-  const { rows } = await pool.query(
-    `SELECT r.*,
-       COALESCE(
-         (SELECT json_agg(json_build_object(
-                   'id', a.id, 'name', a.name, 'phone', a.phone, 'createdAt', a.created_at
-                 ) ORDER BY a.created_at)
-          FROM applications a WHERE a.request_id = r.id),
-         '[]'::json
-       ) AS applicants
-     FROM requests r ${where}
-     ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'claimed' THEN 1 ELSE 2 END,
-              r.created_at DESC`,
-    params
-  );
+  const kindCond = kind ? `AND r.kind = $1` : "";
+  const kindParams = kind ? [kind] : [];
 
-  return NextResponse.json(rows.map(rowToRequest));
+  // Pagination fetch: older resolved only.
+  if (Number.isInteger(resolvedBefore)) {
+    const { rows } = await pool.query(
+      `SELECT r.*, ${applicants} FROM requests r
+       WHERE r.status = 'resolved' ${kindCond} AND r.id < $${kindParams.length + 1}
+       ORDER BY r.id DESC LIMIT $${kindParams.length + 2}`,
+      [...kindParams, resolvedBefore, RESOLVED_PAGE]
+    );
+    return NextResponse.json({
+      items: rows.map(rowToRequest),
+      hasMore: rows.length === RESOLVED_PAGE,
+    });
+  }
+
+  // Initial fetch: all active (open+claimed) + first page of resolved.
+  const [active, resolved] = await Promise.all([
+    pool.query(
+      `SELECT r.*, ${applicants} FROM requests r
+       WHERE r.status <> 'resolved' ${kindCond}
+       ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END, r.created_at DESC`,
+      kindParams
+    ),
+    pool.query(
+      `SELECT r.*, ${applicants} FROM requests r
+       WHERE r.status = 'resolved' ${kindCond}
+       ORDER BY r.id DESC LIMIT $${kindParams.length + 1}`,
+      [...kindParams, RESOLVED_PAGE]
+    ),
+  ]);
+
+  return NextResponse.json({
+    items: [...active.rows, ...resolved.rows].map(rowToRequest),
+    hasMore: resolved.rows.length === RESOLVED_PAGE,
+  });
 }
 
 // POST /api/requests  — create a new help request.

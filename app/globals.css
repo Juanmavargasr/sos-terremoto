@@ -357,6 +357,91 @@ button:disabled {
   text-decoration-color: rgba(255, 255, 255, 0.25);
 }
 
+/* Missing persons */
+.request.missing {
+  border-left-color: var(--amber);
+}
+
+.person-main {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.person-photo {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  flex: none;
+}
+
+.person-photo-preview {
+  display: block;
+  margin-top: 10px;
+  max-width: 140px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.person-name {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.tips {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tips-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.tip:first-of-type {
+  border-top: none;
+}
+
+.tip-info {
+  font-size: 14px;
+}
+
+.tip-contact {
+  font-size: 13px;
+  color: #86efac;
+  text-decoration: none;
+}
+
+.person-link {
+  display: block;
+  margin: 0 0 12px;
+  padding: 14px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+}
+
 .empty {
   text-align: center;
   color: var(--muted);

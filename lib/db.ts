@@ -64,6 +64,37 @@ async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS applications_request_idx ON applications (request_id);
+
+    -- Missing persons module. Photo is a downscaled JPEG stored as a base64
+    -- data URL (client reduces it to ~700px before upload).
+    CREATE TABLE IF NOT EXISTS missing_persons (
+      id                 SERIAL PRIMARY KEY,
+      name               TEXT NOT NULL,
+      age                INTEGER,
+      description        TEXT NOT NULL,
+      last_seen_location TEXT NOT NULL,
+      last_seen_at       TEXT,
+      reporter_name      TEXT NOT NULL,
+      reporter_phone     TEXT NOT NULL,
+      photo              TEXT,
+      status             TEXT NOT NULL DEFAULT 'missing',
+      found_note         TEXT,
+      found_at           TIMESTAMPTZ,
+      created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS missing_persons_status_idx ON missing_persons (status);
+
+    -- Tips / sightings reported for a missing person. Cascade on delete.
+    CREATE TABLE IF NOT EXISTS person_tips (
+      id         SERIAL PRIMARY KEY,
+      person_id  INTEGER NOT NULL REFERENCES missing_persons(id) ON DELETE CASCADE,
+      name       TEXT NOT NULL,
+      phone      TEXT NOT NULL,
+      info       TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS person_tips_person_idx ON person_tips (person_id);
   `);
 }
 

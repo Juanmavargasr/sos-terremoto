@@ -66,8 +66,27 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [showForm, setShowForm] = useState(false);
+  const [showIntro, setShowIntro] = useState(false);
 
   const copy = KIND_COPY[kind];
+
+  // First-visit intro: show once per device, reopenable from the header.
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("sos_intro_seen")) setShowIntro(true);
+    } catch {
+      // localStorage unavailable (e.g. private mode); skip the intro
+    }
+  }, []);
+
+  const dismissIntro = useCallback(() => {
+    setShowIntro(false);
+    try {
+      localStorage.setItem("sos_intro_seen", "1");
+    } catch {
+      // ignore; the intro will just show again next visit
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -166,7 +185,12 @@ export default function Home() {
           <h1>SOS Terremoto</h1>
           <p>{copy.subtitle}</p>
         </div>
+        <button className="how-btn" onClick={() => setShowIntro(true)}>
+          ¿Cómo funciona?
+        </button>
       </header>
+
+      {showIntro && <IntroModal onClose={dismissIntro} />}
 
       <a href="/personas" className="person-link">
         🔍 Personas desaparecidas — reportar o ayudar a buscar
@@ -274,6 +298,46 @@ export default function Home() {
 }
 
 type Copy = (typeof KIND_COPY)[RequestKind];
+
+function IntroModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Cómo funciona"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2>¿Cómo funciona?</h2>
+        <div className="intro-item">
+          <span className="intro-emoji">🆘</span>
+          <p>
+            <strong>¿Necesitás algo?</strong> Mirá primero en{" "}
+            <strong>🤝 Ofrezco ayuda</strong> por si alguien ya lo está
+            ofreciendo. Si no está, publicá tu solicitud en{" "}
+            <strong>🆘 Necesito ayuda</strong>.
+          </p>
+        </div>
+        <div className="intro-item">
+          <span className="intro-emoji">🤝</span>
+          <p>
+            <strong>¿Tenés algo para ofrecer?</strong> Buscá en{" "}
+            <strong>🆘 Necesito ayuda</strong> si alguien lo está pidiendo. Si
+            no encontrás a nadie, ¡publicá tu ofrecimiento!
+          </p>
+        </div>
+        <div className="intro-item">
+          <span className="intro-emoji">🏷️</span>
+          <p>Podés filtrar por categoría con los chips arriba de la lista.</p>
+        </div>
+        <button className="btn-primary" onClick={onClose}>
+          Entendido
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function NewRequestForm({
   kind,

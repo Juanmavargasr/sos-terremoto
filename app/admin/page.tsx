@@ -1,5 +1,5 @@
 import { getPool } from "@/lib/db";
-import { rowToRequest, TYPE_LABELS, HelpRequest } from "@/lib/types";
+import { rowToRequest, TYPE_LABELS, CITY_LABELS, HelpRequest } from "@/lib/types";
 import { rowToPerson } from "@/lib/persons";
 import { AutoRefresh, LocalTime, DeleteButton } from "./client";
 
@@ -109,7 +109,7 @@ export default async function AdminPage() {
 
               <p className="desc">{r.description}</p>
               <p className="meta">
-                📍 <strong>{r.location}</strong>
+                📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
               </p>
               <p className="meta">
                 👤 Pidió: <strong>{r.contactName}</strong> · {r.contactPhone}

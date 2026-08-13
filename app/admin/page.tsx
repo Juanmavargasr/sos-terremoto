@@ -1,15 +1,15 @@
-import { getPool } from "@/lib/db";
-import { rowToRequest, TYPE_LABELS, CITY_LABELS, HelpRequest } from "@/lib/types";
-import { rowToPerson } from "@/lib/persons";
-import { AutoRefresh, LocalTime, DeleteButton } from "./client";
-import MapLink from "./components/MapLink";
+import { getPool } from '@/lib/db';
+import { rowToRequest, TYPE_LABELS, CITY_LABELS, HelpRequest } from '@/lib/types';
+import { rowToPerson } from '@/lib/persons';
+import { AutoRefresh, LocalTime, DeleteButton } from './client';
+import MapLink from './components/MapLink';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
-const STATUS_LABEL: Record<HelpRequest["status"], string> = {
-  open: "Abierta",
-  claimed: "En proceso",
-  resolved: "Resuelta",
+const STATUS_LABEL: Record<HelpRequest['status'], string> = {
+  open: 'Abierta',
+  claimed: 'En proceso',
+  resolved: 'Resuelta',
 };
 
 export default async function AdminPage() {
@@ -46,9 +46,9 @@ export default async function AdminPage() {
   const persons = personRows.map(rowToPerson);
 
   const total = requests.length;
-  const open = requests.filter((r) => r.status === "open").length;
-  const claimed = requests.filter((r) => r.status === "claimed").length;
-  const resolved = requests.filter((r) => r.status === "resolved").length;
+  const open = requests.filter((r) => r.status === 'open').length;
+  const claimed = requests.filter((r) => r.status === 'claimed').length;
+  const resolved = requests.filter((r) => r.status === 'resolved').length;
 
   return (
     <div className="container">
@@ -68,27 +68,27 @@ export default async function AdminPage() {
           <span className="stat-label">Total</span>
         </div>
         <div className="stat">
-          <span className="stat-num" style={{ color: "var(--red)" }}>
+          <span className="stat-num" style={{ color: 'var(--red)' }}>
             {open}
           </span>
           <span className="stat-label">Abiertas</span>
         </div>
         <div className="stat">
-          <span className="stat-num" style={{ color: "var(--amber)" }}>
+          <span className="stat-num" style={{ color: 'var(--amber)' }}>
             {claimed}
           </span>
           <span className="stat-label">En proceso</span>
         </div>
         <div className="stat">
-          <span className="stat-num" style={{ color: "var(--green)" }}>
+          <span className="stat-num" style={{ color: 'var(--green)' }}>
             {resolved}
           </span>
           <span className="stat-label">Resueltas</span>
         </div>
       </div>
 
-      <p style={{ margin: "4px", fontSize: 13 }}>
-        <a href="/" style={{ color: "var(--blue)" }}>
+      <p style={{ margin: '4px', fontSize: 13 }}>
+        <a href="/" style={{ color: 'var(--blue)' }}>
           ← Volver al tablero público
         </a>
       </p>
@@ -102,7 +102,7 @@ export default async function AdminPage() {
               <div className="request-head">
                 <span className={`badge ${r.status}`}>{STATUS_LABEL[r.status]}</span>
                 <span className={`badge kind-${r.kind}`}>
-                  {r.kind === "offer" ? "Oferta" : "Necesidad"}
+                  {r.kind === 'offer' ? 'Oferta' : 'Necesidad'}
                 </span>
                 <span className="badge">{TYPE_LABELS[r.type]}</span>
                 <span className="time">#{r.id}</span>
@@ -132,11 +132,11 @@ export default async function AdminPage() {
                     {r.helperName ? (
                       <>
                         <strong>{r.helperName}</strong>
-                        {r.helperPhone ? ` · ${r.helperPhone}` : ""} —{" "}
+                        {r.helperPhone ? ` · ${r.helperPhone}` : ''} —{' '}
                         <LocalTime iso={r.claimedAt} />
                       </>
                     ) : (
-                      "— (nadie la tomó)"
+                      '— (nadie la tomó)'
                     )}
                   </span>
                 </div>
@@ -145,28 +145,24 @@ export default async function AdminPage() {
                   <span className="track-val">
                     {r.resolvedBy ? (
                       <>
-                        <strong style={{ color: "var(--green)" }}>
-                          {r.resolvedBy}
-                        </strong>
-                        {r.resolvedPhone ? ` · ${r.resolvedPhone}` : ""} —{" "}
+                        <strong style={{ color: 'var(--green)' }}>{r.resolvedBy}</strong>
+                        {r.resolvedPhone ? ` · ${r.resolvedPhone}` : ''} —{' '}
                         <LocalTime iso={r.resolvedAt} />
                       </>
                     ) : (
-                      "— (sin resolver)"
+                      '— (sin resolver)'
                     )}
                   </span>
                 </div>
-                {r.type === "voluntarios" && r.volunteersNeeded != null && (
+                {r.type === 'voluntarios' && r.volunteersNeeded != null && (
                   <div className="track-row">
                     <span className="track-label">Voluntarios</span>
                     <span className="track-val">
                       <strong>{r.applicants.length}</strong> / {r.volunteersNeeded} conseguidos
                       {r.applicants.length > 0 && (
                         <>
-                          {" — "}
-                          {r.applicants
-                            .map((a) => `${a.name} (${a.phone})`)
-                            .join(", ")}
+                          {' — '}
+                          {r.applicants.map((a) => `${a.name} (${a.phone})`).join(', ')}
                         </>
                       )}
                     </span>
@@ -193,19 +189,19 @@ export default async function AdminPage() {
           {persons.map((p) => (
             <div key={p.id} className="request">
               <div className="request-head">
-                <span className={`badge ${p.status === "found" ? "resolved" : ""}`}>
-                  {p.status === "found" ? "✓ Encontrada" : "Buscando"}
+                <span className={`badge ${p.status === 'found' ? 'resolved' : ''}`}>
+                  {p.status === 'found' ? '✓ Encontrada' : 'Buscando'}
                 </span>
                 <span className="time">#{p.id}</span>
               </div>
               <p className="desc">
                 {p.name}
-                {p.age != null ? `, ${p.age} años` : ""}
+                {p.age != null ? `, ${p.age} años` : ''}
               </p>
               <p className="meta">{p.description}</p>
               <p className="meta">
                 📍 <strong>{p.lastSeenLocation}</strong>
-                {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ""}
+                {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ''}
               </p>
               <div style={{ marginTop: 8 }}>
                 <MapLink value={p.lastSeenLocation} size={140} />
@@ -215,8 +211,8 @@ export default async function AdminPage() {
               </p>
               {p.tips.length > 0 && (
                 <p className="meta">
-                  💡 {p.tips.length} dato(s):{" "}
-                  {p.tips.map((t) => `${t.name} (${t.phone}): ${t.info}`).join(" | ")}
+                  💡 {p.tips.length} dato(s):{' '}
+                  {p.tips.map((t) => `${t.name} (${t.phone}): ${t.info}`).join(' | ')}
                 </p>
               )}
               <div className="admin-actions">

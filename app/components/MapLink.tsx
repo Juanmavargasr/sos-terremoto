@@ -1,7 +1,7 @@
-"use client";
-import { useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+'use client';
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 type Props = {
   value: string | null | undefined;
@@ -24,8 +24,11 @@ export default function MapLink({ value, size = 160 }: Props) {
     if (!coords) return;
     if (!containerRef.current) return;
     if (!mapRef.current) {
-      mapRef.current = L.map(containerRef.current, { attributionControl: false, zoomControl: false }).setView([coords[0], coords[1]], 14);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mapRef.current);
+      mapRef.current = L.map(containerRef.current, {
+        attributionControl: false,
+        zoomControl: false,
+      }).setView([coords[0], coords[1]], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapRef.current);
       markerRef.current = L.marker([coords[0], coords[1]]).addTo(mapRef.current);
     } else {
       mapRef.current.setView([coords[0], coords[1]], 14);
@@ -36,15 +39,22 @@ export default function MapLink({ value, size = 160 }: Props) {
   }, [value]);
 
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       {coords ? (
-        <div style={{ width: size, height: size, borderRadius: 6, overflow: "hidden" }} ref={containerRef} />
+        <div
+          style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden' }}
+          ref={containerRef}
+        />
       ) : null}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <a href={googleHref} target="_blank" rel="noreferrer" className="btn small">
           Ver en Google Maps
         </a>
-        {!coords ? <span style={{ fontSize: 12 }}>{value}</span> : <span style={{ fontSize: 12 }}>{value}</span>}
+        {!coords ? (
+          <span style={{ fontSize: 12 }}>{value}</span>
+        ) : (
+          <span style={{ fontSize: 12 }}>{value}</span>
+        )}
       </div>
     </div>
   );

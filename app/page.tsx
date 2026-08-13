@@ -7,12 +7,21 @@ import {
   RequestKind,
   REQUEST_TYPES,
   TYPE_LABELS,
-  whatsappNumber,
 } from "@/lib/types";
 
 type Filter = "all" | RequestType;
 
-// Per-kind wording so the same mechanics read correctly for needs vs offers.
+// Convierte números colombianos de 10 dígitos al formato internacional de WhatsApp.
+function whatsappNumberColombia(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 10) digits = `57${digits}`;
+
+  return digits;
+}
+
+// Textos según el tipo de publicación.
 const KIND_COPY: Record<
   RequestKind,
   {
@@ -29,35 +38,36 @@ const KIND_COPY: Record<
   }
 > = {
   need: {
-    subtitle: "Solicitudes de ayuda abiertas · tomá una y ayudá",
+    subtitle: "Solicitudes de ayuda abiertas · atiende una y ayuda",
     publishBtn: "+ Publicar una solicitud",
     sectionTitle: "Solicitudes activas",
     formQuestion: "¿Qué se necesita?",
-    descPlaceholder: "Ej: Se necesitan 20 botellas de agua y frazadas",
+    descPlaceholder: "Ej: Se necesitan 20 botellas de agua y cobijas",
     submit: "Publicar solicitud",
-    takeBtn: "🙋 Tomar esta solicitud",
+    takeBtn: "🙋 Quiero ayudar",
     emptyTitle: "No hay solicitudes activas",
     emptyDone: "Todo atendido por ahora. 🙌",
     claimedPrefix: "Siendo atendida por",
   },
   offer: {
-    subtitle: "Recursos disponibles · tomá lo que necesites",
+    subtitle: "Recursos disponibles · toma lo que necesites",
     publishBtn: "+ Publicar algo que tengo",
     sectionTitle: "Disponibilidades activas",
-    formQuestion: "¿Qué ofrecés?",
+    formQuestion: "¿Qué ofreces?",
     descPlaceholder: "Ej: Tengo 200 botellas de agua para entregar",
     submit: "Publicar disponibilidad",
-    takeBtn: "🙌 Lo necesito · Tomar",
+    takeBtn: "🙌 Lo necesito",
     emptyTitle: "No hay disponibilidades activas",
-    emptyDone: "Por ahora nadie publicó recursos.",
+    emptyDone: "Por ahora nadie ha publicado recursos.",
     claimedPrefix: "Reservado por",
   },
 };
 
 export default function Home() {
   const [kind, setKind] = useState<RequestKind>("need");
-  // `head` = live poll (active + newest resolved). `more` = older resolved
-  // loaded via infinite scroll, kept across polls.
+
+  // `head` = publicaciones actuales + resueltas recientes.
+  // `more` = publicaciones resueltas antiguas cargadas con scroll infinito.
   const [head, setHead] = useState<HelpRequest[]>([]);
   const [more, setMore] = useState<HelpRequest[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -70,83 +80,95 @@ export default function Home() {
 
   const copy = KIND_COPY[kind];
 
-  // First-visit intro: show once per device, reopenable from the header.
+  // Mostrar la introducción una vez por dispositivo.
   useEffect(() => {
     try {
       if (!localStorage.getItem("sos_intro_seen")) setShowIntro(true);
     } catch {
-      // localStorage unavailable (e.g. private mode); skip the intro
+      // Si localStorage no está disponible, simplemente no se muestra automáticamente.
     }
   }, []);
 
   const dismissIntro = useCallback(() => {
     setShowIntro(false);
+
     try {
       localStorage.setItem("sos_intro_seen", "1");
     } catch {
-      // ignore; the intro will just show again next visit
+      // Ignorar.
     }
   }, []);
 
+  // Cargar publicaciones.
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/requests?kind=${kind}`, {
         cache: "no-store",
       });
+
       if (res.ok) {
         const data = await res.json();
         setHead(data.items);
         setHasMore(data.hasMore);
       }
     } catch {
-      // ignore transient network errors; next poll retries
+      // Los errores transitorios se reintentan en la siguiente actualización.
     } finally {
       setLoaded(true);
     }
   }, [kind]);
 
-  // Poll so everyone shares the same live board.
+  // Actualización automática cada 5 segundos.
   useEffect(() => {
     setLoaded(false);
     setMore([]);
     setReachedEnd(false);
     load();
+
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
 
-  // The head fetch always reports "more" when page 1 of resolved is full, so
-  // gate the load-more control on whether we've already paged to the end.
   const canLoadMore = hasMore && !reachedEnd;
 
-  // Merge head + older pages, de-duplicated by id (head wins).
+  // Unir publicaciones sin duplicar IDs.
   const requests = useMemo(() => {
     const seen = new Set<number>();
     const out: HelpRequest[] = [];
+
     for (const r of [...head, ...more]) {
       if (seen.has(r.id)) continue;
       seen.add(r.id);
       out.push(r);
     }
+
     return out;
   }, [head, more]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore || reachedEnd) return;
+
     setLoadingMore(true);
+
     try {
       const resolvedIds = requests
         .filter((r) => r.status === "resolved")
         .map((r) => r.id);
+
       if (resolvedIds.length === 0) return;
+
       const cursor = Math.min(...resolvedIds);
+
       const res = await fetch(
         `/api/requests?kind=${kind}&resolvedBefore=${cursor}`,
         { cache: "no-store" }
       );
+
       if (res.ok) {
         const data = await res.json();
+
         setMore((m) => [...m, ...data.items]);
+
         if (!data.hasMore) setReachedEnd(true);
       }
     } finally {
@@ -154,17 +176,21 @@ export default function Home() {
     }
   }, [kind, hasMore, reachedEnd, loadingMore, requests]);
 
-  // Infinite scroll: load older resolved when the sentinel scrolls into view.
+  // Scroll infinito.
   const sentinelRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     const el = sentinelRef.current;
+
     if (!el || !canLoadMore) return;
+
     const obs = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) loadMore();
       },
       { rootMargin: "300px" }
     );
+
     obs.observe(el);
     return () => obs.disconnect();
   }, [canLoadMore, loadMore]);
@@ -179,12 +205,16 @@ export default function Home() {
 
   return (
     <div className="container">
+      {/* ENCABEZADO */}
+
       <header className="top">
         <div className="logo">🆘</div>
+
         <div>
           <h1>SOS Terremoto</h1>
           <p>{copy.subtitle}</p>
         </div>
+
         <button className="how-btn" onClick={() => setShowIntro(true)}>
           ¿Cómo funciona?
         </button>
@@ -192,9 +222,78 @@ export default function Home() {
 
       {showIntro && <IntroModal onClose={dismissIntro} />}
 
+      {/* PERSONAS DESAPARECIDAS */}
+
       <a href="/personas" className="person-link">
         🔍 Personas desaparecidas — reportar o ayudar a buscar
       </a>
+
+      {/* ACCESOS A CENTROS DE ACOPIO */}
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 10,
+          marginBottom: 18,
+        }}
+      >
+        <a
+          href="/acopios"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: 14,
+            borderRadius: 12,
+            border: "1px solid #334155",
+            background: "#101827",
+            color: "#f8fafc",
+            textDecoration: "none",
+          }}
+        >
+          <span style={{ fontSize: 26 }}>📦</span>
+
+          <div>
+            <strong style={{ display: "block", marginBottom: 3 }}>
+              Centros de acopio
+            </strong>
+
+            <span style={{ color: "#94a3b8", fontSize: 12, lineHeight: 1.4 }}>
+              Consulta dónde donar y qué necesita cada centro.
+            </span>
+          </div>
+        </a>
+
+        <a
+          href="/acopios/nuevo"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: 14,
+            borderRadius: 12,
+            border: "1px solid #1d4ed8",
+            background: "rgba(37, 99, 235, 0.10)",
+            color: "#f8fafc",
+            textDecoration: "none",
+          }}
+        >
+          <span style={{ fontSize: 26 }}>➕</span>
+
+          <div>
+            <strong style={{ display: "block", marginBottom: 3 }}>
+              Registrar centro
+            </strong>
+
+            <span style={{ color: "#94a3b8", fontSize: 12, lineHeight: 1.4 }}>
+              Informa un nuevo punto de recepción de donaciones.
+            </span>
+          </div>
+        </a>
+      </div>
+
+      {/* NECESITO AYUDA / OFREZCO AYUDA */}
 
       <div className="kind-switch">
         <button
@@ -207,6 +306,7 @@ export default function Home() {
         >
           🆘 Necesito ayuda
         </button>
+
         <button
           className={`kind-btn ${kind === "offer" ? "active offer" : ""}`}
           onClick={() => {
@@ -218,6 +318,8 @@ export default function Home() {
           🤝 Ofrezco ayuda
         </button>
       </div>
+
+      {/* PUBLICAR */}
 
       <button
         className="btn-primary toggle-form"
@@ -239,6 +341,8 @@ export default function Home() {
 
       <div className="section-title">{copy.sectionTitle}</div>
 
+      {/* FILTROS */}
+
       <div className="filters">
         <span
           className={`chip ${filter === "all" ? "active" : ""}`}
@@ -246,6 +350,7 @@ export default function Home() {
         >
           Todas
         </span>
+
         {REQUEST_TYPES.map((t) => (
           <span
             key={t}
@@ -255,10 +360,13 @@ export default function Home() {
             {TYPE_LABELS[t]}
           </span>
         ))}
+
         <span className="live">
           <span className="dot" /> En vivo
         </span>
       </div>
+
+      {/* LISTADO */}
 
       {!loaded ? (
         <div className="empty">Cargando…</div>
@@ -281,6 +389,7 @@ export default function Home() {
               />
             ))}
           </div>
+
           {canLoadMore && (
             <button
               ref={sentinelRef}
@@ -299,6 +408,10 @@ export default function Home() {
 
 type Copy = (typeof KIND_COPY)[RequestKind];
 
+// =====================================================
+// MODAL ¿CÓMO FUNCIONA?
+// =====================================================
+
 function IntroModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -310,27 +423,48 @@ function IntroModal({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <h2>¿Cómo funciona?</h2>
+
         <div className="intro-item">
           <span className="intro-emoji">🆘</span>
+
           <p>
-            <strong>¿Necesitás algo?</strong> Mirá primero en{" "}
+            <strong>¿Necesitas algo?</strong> Revisa primero en{" "}
             <strong>🤝 Ofrezco ayuda</strong> por si alguien ya lo está
-            ofreciendo. Si no está, publicá tu solicitud en{" "}
+            ofreciendo. Si no está disponible, publica tu solicitud en{" "}
             <strong>🆘 Necesito ayuda</strong>.
           </p>
         </div>
+
         <div className="intro-item">
           <span className="intro-emoji">🤝</span>
+
           <p>
-            <strong>¿Tenés algo para ofrecer?</strong> Buscá en{" "}
-            <strong>🆘 Necesito ayuda</strong> si alguien lo está pidiendo. Si
-            no encontrás a nadie, ¡publicá tu ofrecimiento!
+            <strong>¿Tienes algo para ofrecer?</strong> Busca en{" "}
+            <strong>🆘 Necesito ayuda</strong> si alguien lo está solicitando.
+            Si no encuentras a nadie, publica tu ofrecimiento.
           </p>
         </div>
+
+        <div className="intro-item">
+          <span className="intro-emoji">📦</span>
+
+          <p>
+            <strong>¿Quieres hacer una donación?</strong> Consulta los{" "}
+            <strong>Centros de acopio</strong> para saber dónde están recibiendo
+            ayudas y qué necesita cada punto. Si conoces un centro que todavía
+            no aparece, también puedes registrarlo.
+          </p>
+        </div>
+
         <div className="intro-item">
           <span className="intro-emoji">🏷️</span>
-          <p>Podés filtrar por categoría con los chips arriba de la lista.</p>
+
+          <p>
+            Puedes filtrar las publicaciones por categoría usando las opciones
+            ubicadas encima de la lista.
+          </p>
         </div>
+
         <button className="btn-primary" onClick={onClose}>
           Entendido
         </button>
@@ -338,6 +472,10 @@ function IntroModal({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
+
+// =====================================================
+// NUEVA SOLICITUD / OFERTA
+// =====================================================
 
 function NewRequestForm({
   kind,
@@ -357,13 +495,13 @@ function NewRequestForm({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // The volunteer headcount field only shows for a "voluntarios" need.
   const showVolunteersField = kind === "need" && type === "voluntarios";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSaving(true);
+
     try {
       const res = await fetch("/api/requests", {
         method: "POST",
@@ -380,10 +518,12 @@ function NewRequestForm({
             : undefined,
         }),
       });
+
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || "No se pudo publicar");
       }
+
       onCreated();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -398,6 +538,7 @@ function NewRequestForm({
 
       <div className="field">
         <label>{copy.formQuestion}</label>
+
         <div className="type-picker">
           {REQUEST_TYPES.map((t) => (
             <div
@@ -413,6 +554,7 @@ function NewRequestForm({
 
       <div className="field">
         <label>Descripción</label>
+
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -423,6 +565,7 @@ function NewRequestForm({
 
       <div className="field">
         <label>Ubicación / lugar</label>
+
         <input
           value={location}
           onChange={(e) => setLocation(e.target.value)}
@@ -433,7 +576,8 @@ function NewRequestForm({
 
       {showVolunteersField && (
         <div className="field">
-          <label>¿Cuántos voluntarios necesitás?</label>
+          <label>¿Cuántos voluntarios necesitas?</label>
+
           <input
             value={volunteersNeeded}
             onChange={(e) => setVolunteersNeeded(e.target.value)}
@@ -448,6 +592,7 @@ function NewRequestForm({
       <div className="row">
         <div className="field">
           <label>Tu nombre</label>
+
           <input
             value={contactName}
             onChange={(e) => setContactName(e.target.value)}
@@ -455,12 +600,14 @@ function NewRequestForm({
             required
           />
         </div>
+
         <div className="field">
           <label>WhatsApp</label>
+
           <input
             value={contactPhone}
             onChange={(e) => setContactPhone(e.target.value)}
-            placeholder="Ej: +54 9 11 1234 5678"
+            placeholder="Ej: +57 310 123 4567"
             inputMode="tel"
             required
           />
@@ -473,6 +620,10 @@ function NewRequestForm({
     </form>
   );
 }
+
+// =====================================================
+// TARJETA DE SOLICITUD / OFERTA
+// =====================================================
 
 function RequestCard({
   request: r,
@@ -499,6 +650,7 @@ function RequestCard({
     r.type === "voluntarios" &&
     r.volunteersNeeded != null &&
     r.volunteersNeeded > 0;
+
   const got = r.applicants.length;
   const need = r.volunteersNeeded ?? 0;
   const pct = need > 0 ? Math.min(100, Math.round((got / need) * 100)) : 0;
@@ -506,16 +658,22 @@ function RequestCard({
   async function apply() {
     setBusy(true);
     setError(null);
+
     try {
       const res = await fetch(`/api/requests/${r.id}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: applicantName, phone: applicantPhone }),
+        body: JSON.stringify({
+          name: applicantName,
+          phone: applicantPhone,
+        }),
       });
+
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "No se pudo aplicar");
+        throw new Error(d.error || "No se pudo registrar tu participación");
       }
+
       setApplying(false);
       setApplicantName("");
       setApplicantPhone("");
@@ -530,16 +688,19 @@ function RequestCard({
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
     setError(null);
+
     try {
       const res = await fetch(`/api/requests/${r.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || "No se pudo actualizar");
       }
+
       setClaiming(false);
       setResolving(false);
       onChanged();
@@ -550,45 +711,59 @@ function RequestCard({
     }
   }
 
-  const waLink = `https://wa.me/${whatsappNumber(r.contactPhone)}`;
+  const waLink = `https://wa.me/${whatsappNumberColombia(r.contactPhone)}`;
 
   return (
     <div className={`request ${r.status}`}>
       <div className="request-head">
         <span className="badge">{TYPE_LABELS[r.type]}</span>
-        {r.status === "claimed" && <span className="badge claimed">En proceso</span>}
+
+        {r.status === "claimed" && (
+          <span className="badge claimed">En proceso</span>
+        )}
+
         {r.status === "resolved" && (
           <span className="badge resolved">✓ Completada</span>
         )}
+
         <span className="time">{timeAgo(r.createdAt)}</span>
       </div>
 
       <p className="desc">{r.description}</p>
+
       <p className="meta">
         📍 <strong>{r.location}</strong>
       </p>
+
       <p className="meta">
         👤 {r.contactName} · {r.contactPhone}
       </p>
+
+      {/* VOLUNTARIOS */}
 
       {isVolunteer && (
         <div className="vol">
           <div className="vol-head">
             <span>
-              👥 Voluntarios: <strong>{got}</strong> / {need} conseguidos
+              👥 Voluntarios: <strong>{got}</strong> / {need} registrados
             </span>
-            {got >= need && <span className="vol-full">✓ Cupo completo</span>}
+
+            {got >= need && (
+              <span className="vol-full">✓ Cupo completo</span>
+            )}
           </div>
+
           <div className="vol-bar">
             <div className="vol-bar-fill" style={{ width: `${pct}%` }} />
           </div>
+
           {r.applicants.length > 0 && (
             <div className="vol-list">
               {r.applicants.map((a) => (
                 <a
                   key={a.id}
                   className="vol-chip"
-                  href={`https://wa.me/${whatsappNumber(a.phone)}`}
+                  href={`https://wa.me/${whatsappNumberColombia(a.phone)}`}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -622,31 +797,46 @@ function RequestCard({
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
             <label>Tu nombre</label>
+
             <input
               value={helperName}
               onChange={(e) => setHelperName(e.target.value)}
               placeholder="Nombre"
             />
           </div>
+
           <div className="field">
             <label>Tu WhatsApp</label>
+
             <input
               value={helperPhone}
               onChange={(e) => setHelperPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 310 123 4567"
               inputMode="tel"
             />
           </div>
+
           <div className="actions">
             <button
               className="btn-primary"
               style={{ width: "auto" }}
-              onClick={() => patch({ action: "claim", helperName, helperPhone })}
+              onClick={() =>
+                patch({
+                  action: "claim",
+                  helperName,
+                  helperPhone,
+                })
+              }
               disabled={busy || !helperName || !helperPhone}
             >
               Confirmar
             </button>
-            <button className="btn-secondary" onClick={() => setClaiming(false)} disabled={busy}>
+
+            <button
+              className="btn-secondary"
+              onClick={() => setClaiming(false)}
+              disabled={busy}
+            >
               Cancelar
             </button>
           </div>
@@ -655,21 +845,25 @@ function RequestCard({
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
             <label>Tu nombre</label>
+
             <input
               value={applicantName}
               onChange={(e) => setApplicantName(e.target.value)}
               placeholder="Nombre"
             />
           </div>
+
           <div className="field">
             <label>Tu WhatsApp</label>
+
             <input
               value={applicantPhone}
               onChange={(e) => setApplicantPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 310 123 4567"
               inputMode="tel"
             />
           </div>
+
           <div className="actions">
             <button
               className="btn-primary"
@@ -679,7 +873,12 @@ function RequestCard({
             >
               Confirmar
             </button>
-            <button className="btn-secondary" onClick={() => setApplying(false)} disabled={busy}>
+
+            <button
+              className="btn-secondary"
+              onClick={() => setApplying(false)}
+              disabled={busy}
+            >
               Cancelar
             </button>
           </div>
@@ -688,21 +887,25 @@ function RequestCard({
         <div className="card" style={{ marginTop: 12 }}>
           <div className="field">
             <label>Nombre de quien resolvió</label>
+
             <input
               value={resolvedByName}
               onChange={(e) => setResolvedByName(e.target.value)}
               placeholder="Tu nombre"
             />
           </div>
+
           <div className="field">
             <label>Teléfono de quien resolvió</label>
+
             <input
               value={resolvedByPhone}
               onChange={(e) => setResolvedByPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 310 123 4567"
               inputMode="tel"
             />
           </div>
+
           <div className="actions">
             <button
               className="btn-green"
@@ -718,16 +921,27 @@ function RequestCard({
             >
               ✓ Confirmar resuelta
             </button>
-            <button className="btn-secondary" onClick={() => setResolving(false)} disabled={busy}>
+
+            <button
+              className="btn-secondary"
+              onClick={() => setResolving(false)}
+              disabled={busy}
+            >
               Cancelar
             </button>
           </div>
         </div>
       ) : (
         <div className="actions">
-          <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
+          <a
+            className="btn-wa"
+            href={waLink}
+            target="_blank"
+            rel="noreferrer"
+          >
             💬 Contactar por WhatsApp
           </a>
+
           {r.status === "open" &&
             (isVolunteer ? (
               <button
@@ -735,7 +949,7 @@ function RequestCard({
                 onClick={() => setApplying(true)}
                 disabled={busy}
               >
-                🙋 Aplicar como voluntario
+                🙋 Quiero ser voluntario
               </button>
             ) : (
               <button
@@ -746,6 +960,7 @@ function RequestCard({
                 {copy.takeBtn}
               </button>
             ))}
+
           <button
             className="btn-green"
             onClick={() => {
@@ -763,10 +978,15 @@ function RequestCard({
   );
 }
 
+// =====================================================
+// TIEMPO TRANSCURRIDO
+// =====================================================
+
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.floor(diff / 60000);
-  if (min < 1) return "recién";
+
+  if (min < 1) return "hace menos de un minuto";
   if (min < 60) return `hace ${min} min`;
   const h = Math.floor(min / 60);
   if (h < 24) return `hace ${h} h`;

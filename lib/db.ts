@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool } from 'pg';
 
 // Reuse a single pool across hot reloads / serverless invocations.
 declare global {
@@ -21,7 +21,7 @@ const pool =
         : false,
   });
 
-if (process.env.NODE_ENV !== "production") global._pgPool = pool;
+if (process.env.NODE_ENV !== 'production') global._pgPool = pool;
 
 // Create the table on first use so there are no separate migration steps.
 async function ensureSchema(): Promise<void> {
@@ -103,9 +103,7 @@ async function ensureSchema(): Promise<void> {
 
 export async function getPool(): Promise<Pool> {
   if (!connectionString) {
-    throw new Error(
-      "DATABASE_URL is not set. Add a Postgres database and set DATABASE_URL."
-    );
+    throw new Error('DATABASE_URL is not set. Add a Postgres database and set DATABASE_URL.');
   }
   if (!global._pgInit) global._pgInit = ensureSchema();
   await global._pgInit;

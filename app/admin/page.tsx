@@ -2,6 +2,7 @@ import { getPool } from "@/lib/db";
 import { rowToRequest, TYPE_LABELS, CITY_LABELS, HelpRequest } from "@/lib/types";
 import { rowToPerson } from "@/lib/persons";
 import { AutoRefresh, LocalTime, DeleteButton } from "./client";
+import MapLink from "./components/MapLink";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +112,9 @@ export default async function AdminPage() {
               <p className="meta">
                 📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
               </p>
+              <div style={{ marginTop: 8 }}>
+                <MapLink value={r.location} size={140} />
+              </div>
               <p className="meta">
                 👤 Pidió: <strong>{r.contactName}</strong> · {r.contactPhone}
               </p>
@@ -203,6 +207,9 @@ export default async function AdminPage() {
                 📍 <strong>{p.lastSeenLocation}</strong>
                 {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ""}
               </p>
+              <div style={{ marginTop: 8 }}>
+                <MapLink value={p.lastSeenLocation} size={140} />
+              </div>
               <p className="meta">
                 👤 Reporta: {p.reporterName} · {p.reporterPhone}
               </p>

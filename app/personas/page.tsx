@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MissingPerson } from "@/lib/persons";
+import MapLink from "../components/MapLink";
 
 function waNumber(phone: string): string {
   return phone.replace(/\D/g, "");
@@ -436,6 +437,9 @@ function PersonCard({
             📍 Visto por última vez: <strong>{p.lastSeenLocation}</strong>
             {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ""}
           </p>
+          <div style={{ marginTop: 8 }}>
+            <MapLink value={p.lastSeenLocation} size={140} />
+          </div>
           <p className="meta">
             👤 Reporta: {p.reporterName} · {p.reporterPhone}
           </p>

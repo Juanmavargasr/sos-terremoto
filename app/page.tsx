@@ -12,6 +12,8 @@ import {
   CITY_LABELS,
   whatsappNumber,
 } from "@/lib/types";
+import MapPicker from "./components/MapPicker";
+import MapLink from "./components/MapLink";
 
 type Filter = "all" | RequestType;
 
@@ -379,6 +381,7 @@ function NewRequestForm({
   const [city, setCity] = useState<City | null>(null);
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [useMap, setUseMap] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [volunteersNeeded, setVolunteersNeeded] = useState("");
@@ -471,12 +474,27 @@ function NewRequestForm({
 
       <div className="field">
         <label>Ubicación / lugar</label>
-        <input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Ej: Escuela San Martín, Barrio Centro"
-          required
-        />
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input type="radio" checked={!useMap} onChange={() => setUseMap(false)} />
+            <span>Escribir</span>
+          </label>
+          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input type="radio" checked={useMap} onChange={() => setUseMap(true)} />
+            <span>Seleccionar en mapa</span>
+          </label>
+        </div>
+
+        {!useMap ? (
+          <input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Ej: Escuela San Martín, Barrio Centro"
+            required
+          />
+        ) : (
+          <MapPicker value={location} onChange={(v) => setLocation(v)} />
+        )}
       </div>
 
       {showVolunteersField && (
@@ -612,9 +630,13 @@ function RequestCard({
       </div>
 
       <p className="desc">{r.description}</p>
-      <p className="meta">
-        📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
-      </p>
+                    <p className="meta">
+                        📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
+                    </p>
+                    {/* Show map/link if location has coords or text */}
+                    <div style={{ marginTop: 8 }}>
+                      <MapLink value={r.location} size={140} />
+                    </div>
       <p className="meta">
         👤 {r.contactName} · {r.contactPhone}
       </p>

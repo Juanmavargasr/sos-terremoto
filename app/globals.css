@@ -709,3 +709,56 @@ button:disabled {
     gap: 0;
   }
 }
+
+/* --- Migration banner (root page) --- */
+.migration-card {
+  margin-top: 8px;
+}
+
+.migration-card h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.migration-text {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.migration-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.migration-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 14px;
+  font-size: 16px;
+}
+
+.countdown {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.countdown-num {
+  display: inline-block;
+  min-width: 22px;
+  color: var(--amber);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.migration-back {
+  text-align: center;
+  font-size: 13px;
+  color: var(--blue);
+  text-decoration: none;
+}

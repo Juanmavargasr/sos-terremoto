@@ -133,7 +133,7 @@ export default function PersonasPage() {
       </header>
 
       <p style={{ margin: "4px 4px 12px", fontSize: 13 }}>
-        <a href="/" style={{ color: "var(--blue)" }}>
+        <a href="/ayuda" style={{ color: "var(--blue)" }}>
           ← Volver al tablero de ayuda
         </a>
       </p>

@@ -87,7 +87,7 @@ export default async function AdminPage() {
       </div>
 
       <p style={{ margin: "4px", fontSize: 13 }}>
-        <a href="/" style={{ color: "var(--blue)" }}>
+        <a href="/ayuda" style={{ color: "var(--blue)" }}>
           ← Volver al tablero público
         </a>
       </p>

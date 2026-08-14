@@ -1,21 +1,27 @@
 'use client';
-import { useEffect, useRef } from 'react';
+
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { customMarkerIcon } from '@/lib/mapIcon';
+import FullMapModal, { parseCoords } from './FullMapModal';
+import { HelpRequest } from '@/lib/types';
 
 type Props = {
   value: string | null | undefined;
+  request?: HelpRequest;
   size?: number;
 };
 
-export default function MapLink({ value, size = 160 }: Props) {
+export default function MapLink({ value, request, size = 160 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   if (!value) return null;
 
-  const coords = parseCoordsFromValue(value);
+  const coords = parseCoords(value);
   const googleHref = coords
     ? `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
@@ -24,49 +30,72 @@ export default function MapLink({ value, size = 160 }: Props) {
     if (!coords) return;
     if (!containerRef.current) return;
     if (!mapRef.current) {
-      mapRef.current = L.map(containerRef.current, {
+      // Create non-interactive preview map (locked)
+      const map = L.map(containerRef.current, {
         attributionControl: false,
         zoomControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        touchZoom: false,
       }).setView([coords[0], coords[1]], 14);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapRef.current);
-      markerRef.current = L.marker([coords[0], coords[1]]).addTo(mapRef.current);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      markerRef.current = L.marker([coords[0], coords[1]], {
+        icon: customMarkerIcon,
+      }).addTo(map);
+
+      mapRef.current = map;
     } else {
       mapRef.current.setView([coords[0], coords[1]], 14);
-      if (markerRef.current) markerRef.current.setLatLng([coords[0], coords[1]]);
-      else markerRef.current = L.marker([coords[0], coords[1]]).addTo(mapRef.current);
+      if (markerRef.current) {
+        markerRef.current.setLatLng([coords[0], coords[1]]);
+      } else {
+        markerRef.current = L.marker([coords[0], coords[1]], {
+          icon: customMarkerIcon,
+        }).addTo(mapRef.current);
+      }
     }
-    return () => {};
-  }, [value]);
+  }, [coords]);
 
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <div className="map-link-container">
       {coords ? (
         <div
-          style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden' }}
-          ref={containerRef}
-        />
+          className="map-link-thumbnail"
+          onClick={() => setShowModal(true)}
+          title="Tocar para ampliar mapa"
+          style={{ width: size, height: size }}
+        >
+          <div className="map-link-canvas" ref={containerRef} />
+          <div className="map-link-overlay">
+            <span>🔍 Ver mapa</span>
+          </div>
+        </div>
       ) : null}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <a href={googleHref} target="_blank" rel="noreferrer" className="btn small">
-          Ver en Google Maps
+
+      <div className="map-link-info">
+        <a
+          href={googleHref}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-google-maps"
+        >
+          <span>📍 Abrir en Google Maps ↗</span>
         </a>
-        {!coords ? (
-          <span style={{ fontSize: 12 }}>{value}</span>
-        ) : (
-          <span style={{ fontSize: 12 }}>{value}</span>
-        )}
+
+        <div className="map-link-coords-text">{value}</div>
       </div>
+
+      {showModal && coords && (
+        <FullMapModal
+          requests={request ? [request] : []}
+          initialCoords={coords}
+          onClose={() => setShowModal(false)}
+        />
+      )}
     </div>
   );
-}
-
-function parseCoordsFromValue(v?: string | null): [number, number] | null {
-  if (!v) return null;
-  // Accept `Lat 4.12345, Lon -75.12345` or `4.12345, -75.12345`
-  const m = v.match(/(-?\d+\.?\d*)[^0-9\-\.]+(-?\d+\.?\d*)/);
-  if (!m) return null;
-  const lat = Number(m[1]);
-  const lon = Number(m[2]);
-  if (Number.isFinite(lat) && Number.isFinite(lon)) return [lat, lon];
-  return null;
 }

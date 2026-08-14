@@ -1,7 +1,9 @@
 'use client';
+
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { customMarkerIcon } from '@/lib/mapIcon';
 
 type Props = {
   value: string;
@@ -22,7 +24,6 @@ export default function MapPicker({
 
   useEffect(() => {
     if (!mapRef.current) return;
-    // create map once
     if (!leafletMap.current) {
       leafletMap.current = L.map(mapRef.current).setView(center, zoom);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -32,49 +33,121 @@ export default function MapPicker({
       leafletMap.current.on('click', (e: L.LeafletMouseEvent) => {
         const { lat, lng } = e.latlng;
         const txt = `Lat ${lat.toFixed(5)}, Lon ${lng.toFixed(5)}`;
-        if (markerRef.current) markerRef.current.setLatLng(e.latlng);
-        else markerRef.current = L.marker(e.latlng).addTo(leafletMap.current!);
+        if (markerRef.current) {
+          markerRef.current.setLatLng(e.latlng);
+        } else {
+          markerRef.current = L.marker(e.latlng, { icon: customMarkerIcon }).addTo(
+            leafletMap.current!
+          );
+        }
         onChange(txt);
       });
     }
-    return () => {
-      // don't remove map to keep dev HMR stable
-    };
+
+    // Force Leaflet container recalculation on mount/render
+    const timer = setTimeout(() => {
+      leafletMap.current?.invalidateSize();
+    }, 200);
+
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapRef.current]);
 
-  // if value contains coords, show marker
+  // If value contains coords, sync marker position and center map
   useEffect(() => {
     if (!leafletMap.current) return;
+    leafletMap.current.invalidateSize();
     const coords = parseCoordsFromValue(value);
     if (coords) {
       const latlng = L.latLng(coords[0], coords[1]);
-      if (markerRef.current) markerRef.current.setLatLng(latlng);
-      else markerRef.current = L.marker(latlng).addTo(leafletMap.current);
+      if (markerRef.current) {
+        markerRef.current.setLatLng(latlng);
+      } else {
+        markerRef.current = L.marker(latlng, { icon: customMarkerIcon }).addTo(
+          leafletMap.current
+        );
+      }
       leafletMap.current.setView(latlng, leafletMap.current.getZoom());
     }
   }, [value]);
 
   async function useMyLocation() {
-    if (!navigator.geolocation) return alert('Geolocalización no soportada');
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1');
+
+    if (
+      typeof window !== 'undefined' &&
+      !window.isSecureContext &&
+      !isLocalhost
+    ) {
+      alert(
+        '📍 Nota sobre geolocalización:\n\nPor seguridad, los navegadores de celular exigen conexión HTTPS o localhost para consultar el GPS.\n\nComo estás conectado por IP local (http://...), podés seleccionar tu ubicación directamente haciendo toque en el mapa.'
+      );
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      alert('Tu navegador no soporta geolocalización.');
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
         const txt = `Lat ${lat.toFixed(5)}, Lon ${lon.toFixed(5)}`;
+        const latlng = L.latLng(lat, lon);
+
+        if (leafletMap.current) {
+          if (markerRef.current) {
+            markerRef.current.setLatLng(latlng);
+          } else {
+            markerRef.current = L.marker(latlng, {
+              icon: customMarkerIcon,
+            }).addTo(leafletMap.current);
+          }
+          leafletMap.current.setView(latlng, 15);
+        }
         onChange(txt);
       },
-      () => alert('No se pudo obtener la ubicación; revisá permisos')
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          alert(
+            'Permiso de ubicación denegado en el navegador. Por favor otorgá permisos o tocá directamente en el mapa.'
+          );
+        } else {
+          alert('No se pudo obtener la ubicación actual. Intentá de nuevo.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
 
   return (
-    <div>
-      <div style={{ height: 220, borderRadius: 6, overflow: 'hidden' }} ref={mapRef} />
-      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-        <button type="button" onClick={useMyLocation} className="btn">
-          Usar mi ubicación
+    <div className="map-picker-wrapper">
+      <div
+        className="map-picker-canvas"
+        style={{ height: 230, borderRadius: 10, overflow: 'hidden' }}
+        ref={mapRef}
+      />
+
+      {value ? (
+        <div className="map-selected-info">
+          📍 Ubicación seleccionada: <strong>{value}</strong>
+        </div>
+      ) : null}
+
+      <div className="map-picker-controls">
+        <button
+          type="button"
+          onClick={useMyLocation}
+          className="btn-map-control primary"
+        >
+          📍 Usar mi ubicación
         </button>
+
         <button
           type="button"
           onClick={() => {
@@ -84,9 +157,10 @@ export default function MapPicker({
               markerRef.current = null;
             }
           }}
-          className="btn muted"
+          className="btn-map-control muted"
+          disabled={!value}
         >
-          Borrar marcador
+          🗑️ Borrar marcador
         </button>
       </div>
     </div>

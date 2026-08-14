@@ -14,6 +14,7 @@ import {
 } from '@/lib/types';
 import MapPicker from './components/MapPicker';
 import MapLink from './components/MapLink';
+import FullMapModal, { parseCoords } from './components/FullMapModal';
 
 type Filter = 'all' | RequestType;
 
@@ -73,6 +74,7 @@ export default function Home() {
   const [cityFilter, setCityFilter] = useState<'all' | City>('all');
   const [showForm, setShowForm] = useState(false);
   const [showIntro, setShowIntro] = useState(false);
+  const [showFullMap, setShowFullMap] = useState(false);
 
   const copy = KIND_COPY[kind];
 
@@ -225,9 +227,21 @@ export default function Home() {
         </button>
       </div>
 
-      <button className="btn-primary toggle-form" onClick={() => setShowForm((s) => !s)}>
-        {showForm ? 'Cerrar' : copy.publishBtn}
-      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+        <button className="btn-primary" onClick={() => setShowForm((s) => !s)}>
+          {showForm ? 'Cerrar' : copy.publishBtn}
+        </button>
+        <button className="btn-secondary btn-full-map" onClick={() => setShowFullMap(true)}>
+          🗺️ Ver mapa ({requests.filter((r) => parseCoords(r.location) !== null).length})
+        </button>
+      </div>
+
+      {showFullMap && (
+        <FullMapModal
+          requests={requests}
+          onClose={() => setShowFullMap(false)}
+        />
+      )}
 
       {showForm && (
         <NewRequestForm
@@ -458,15 +472,21 @@ function NewRequestForm({
 
       <div className="field">
         <label>Ubicación / lugar</label>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="radio" checked={!useMap} onChange={() => setUseMap(false)} />
-            <span>Escribir</span>
-          </label>
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="radio" checked={useMap} onChange={() => setUseMap(true)} />
-            <span>Seleccionar en mapa</span>
-          </label>
+        <div className="segmented-switch">
+          <button
+            type="button"
+            className={`segmented-btn ${!useMap ? 'active' : ''}`}
+            onClick={() => setUseMap(false)}
+          >
+            ✏️ Escribir dirección
+          </button>
+          <button
+            type="button"
+            className={`segmented-btn ${useMap ? 'active' : ''}`}
+            onClick={() => setUseMap(true)}
+          >
+            📍 Elegir en el mapa
+          </button>
         </div>
 
         {!useMap ? (
@@ -510,7 +530,7 @@ function NewRequestForm({
           <input
             value={contactPhone}
             onChange={(e) => setContactPhone(e.target.value)}
-            placeholder="Ej: +54 9 11 1234 5678"
+            placeholder="Ej: +57 300 000 00"
             inputMode="tel"
             required
           />
@@ -614,8 +634,8 @@ function RequestCard({
         📍 {CITY_LABELS[r.city]} · <strong>{r.location}</strong>
       </p>
       {/* Show map/link if location has coords or text */}
-      <div style={{ marginTop: 8 }}>
-        <MapLink value={r.location} size={140} />
+      <div style={{ marginTop: 10, marginBottom: 12 }}>
+        <MapLink value={r.location} request={r} size={140} />
       </div>
       <p className="meta">
         👤 {r.contactName} · {r.contactPhone}
@@ -683,7 +703,7 @@ function RequestCard({
             <input
               value={helperPhone}
               onChange={(e) => setHelperPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 300 000 00"
               inputMode="tel"
             />
           </div>
@@ -716,7 +736,7 @@ function RequestCard({
             <input
               value={applicantPhone}
               onChange={(e) => setApplicantPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 300 000 00"
               inputMode="tel"
             />
           </div>
@@ -749,7 +769,7 @@ function RequestCard({
             <input
               value={resolvedByPhone}
               onChange={(e) => setResolvedByPhone(e.target.value)}
-              placeholder="Ej: +54 9 11 1234 5678"
+              placeholder="Ej: +57 300 000 00"
               inputMode="tel"
             />
           </div>

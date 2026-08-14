@@ -1,18 +1,15 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MissingPerson } from "@/lib/persons";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MissingPerson } from '@/lib/persons';
+import MapLink from '../components/MapLink';
 
 function waNumber(phone: string): string {
-  return phone.replace(/\D/g, "");
+  return phone.replace(/\D/g, '');
 }
 
 // Downscale an image in the browser to keep the stored base64 small.
-async function downscaleImage(
-  file: File,
-  maxDim = 700,
-  quality = 0.7
-): Promise<string> {
+async function downscaleImage(file: File, maxDim = 700, quality = 0.7): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(fr.result as string);
@@ -33,11 +30,11 @@ async function downscaleImage(
     width = Math.round((width * maxDim) / height);
     height = maxDim;
   }
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
-  return canvas.toDataURL("image/jpeg", quality);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality);
 }
 
 export default function PersonasPage() {
@@ -53,7 +50,7 @@ export default function PersonasPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/persons", { cache: "no-store" });
+      const res = await fetch('/api/persons', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setHead(data.items);
@@ -87,13 +84,11 @@ export default function PersonasPage() {
     if (loadingMore || !hasMore || reachedEnd) return;
     setLoadingMore(true);
     try {
-      const foundIds = persons
-        .filter((p) => p.status === "found")
-        .map((p) => p.id);
+      const foundIds = persons.filter((p) => p.status === 'found').map((p) => p.id);
       if (foundIds.length === 0) return;
       const cursor = Math.min(...foundIds);
       const res = await fetch(`/api/persons?foundBefore=${cursor}`, {
-        cache: "no-store",
+        cache: 'no-store',
       });
       if (res.ok) {
         const data = await res.json();
@@ -113,14 +108,14 @@ export default function PersonasPage() {
       (entries) => {
         if (entries[0].isIntersecting) loadMore();
       },
-      { rootMargin: "300px" }
+      { rootMargin: '300px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [canLoadMore, loadMore]);
 
-  const missingCount = persons.filter((p) => p.status === "missing").length;
-  const foundCount = persons.filter((p) => p.status === "found").length;
+  const missingCount = persons.filter((p) => p.status === 'missing').length;
+  const foundCount = persons.filter((p) => p.status === 'found').length;
 
   return (
     <div className="container">
@@ -132,17 +127,14 @@ export default function PersonasPage() {
         </div>
       </header>
 
-      <p style={{ margin: "4px 4px 12px", fontSize: 13 }}>
-        <a href="/" style={{ color: "var(--blue)" }}>
+      <p style={{ margin: '4px 4px 12px', fontSize: 13 }}>
+        <a href="/" style={{ color: 'var(--blue)' }}>
           ← Volver al tablero de ayuda
         </a>
       </p>
 
-      <button
-        className="btn-primary toggle-form"
-        onClick={() => setShowForm((s) => !s)}
-      >
-        {showForm ? "Cerrar" : "+ Reportar persona desaparecida"}
+      <button className="btn-primary toggle-form" onClick={() => setShowForm((s) => !s)}>
+        {showForm ? 'Cerrar' : '+ Reportar persona desaparecida'}
       </button>
 
       {showForm && (
@@ -180,7 +172,7 @@ export default function PersonasPage() {
               onClick={loadMore}
               disabled={loadingMore}
             >
-              {loadingMore ? "Cargando más…" : "Ver más encontradas"}
+              {loadingMore ? 'Cargando más…' : 'Ver más encontradas'}
             </button>
           )}
         </>
@@ -190,13 +182,13 @@ export default function PersonasPage() {
 }
 
 function ReportForm({ onCreated }: { onCreated: () => void }) {
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("");
-  const [description, setDescription] = useState("");
-  const [lastSeenLocation, setLastSeenLocation] = useState("");
-  const [lastSeenAt, setLastSeenAt] = useState("");
-  const [reporterName, setReporterName] = useState("");
-  const [reporterPhone, setReporterPhone] = useState("");
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
+  const [description, setDescription] = useState('');
+  const [lastSeenLocation, setLastSeenLocation] = useState('');
+  const [lastSeenAt, setLastSeenAt] = useState('');
+  const [reporterName, setReporterName] = useState('');
+  const [reporterPhone, setReporterPhone] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -208,7 +200,7 @@ function ReportForm({ onCreated }: { onCreated: () => void }) {
     try {
       setPhoto(await downscaleImage(file));
     } catch {
-      setError("No se pudo procesar la foto");
+      setError('No se pudo procesar la foto');
     }
   }
 
@@ -217,9 +209,9 @@ function ReportForm({ onCreated }: { onCreated: () => void }) {
     setError(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/persons", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/api/persons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
           age: age ? Number(age) : undefined,
@@ -233,11 +225,11 @@ function ReportForm({ onCreated }: { onCreated: () => void }) {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "No se pudo reportar");
+        throw new Error(d.error || 'No se pudo reportar');
       }
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : 'Error');
     } finally {
       setSaving(false);
     }
@@ -331,29 +323,23 @@ function ReportForm({ onCreated }: { onCreated: () => void }) {
       </div>
 
       <button className="btn-primary" type="submit" disabled={saving}>
-        {saving ? "Reportando…" : "Reportar desaparición"}
+        {saving ? 'Reportando…' : 'Reportar desaparición'}
       </button>
     </form>
   );
 }
 
-function PersonCard({
-  person: p,
-  onChanged,
-}: {
-  person: MissingPerson;
-  onChanged: () => void;
-}) {
+function PersonCard({ person: p, onChanged }: { person: MissingPerson; onChanged: () => void }) {
   const [tipping, setTipping] = useState(false);
   const [finding, setFinding] = useState(false);
-  const [tipName, setTipName] = useState("");
-  const [tipPhone, setTipPhone] = useState("");
-  const [tipInfo, setTipInfo] = useState("");
-  const [foundNote, setFoundNote] = useState("");
+  const [tipName, setTipName] = useState('');
+  const [tipPhone, setTipPhone] = useState('');
+  const [tipInfo, setTipInfo] = useState('');
+  const [foundNote, setFoundNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const found = p.status === "found";
+  const found = p.status === 'found';
   const waLink = `https://wa.me/${waNumber(p.reporterPhone)}`;
 
   async function sendTip() {
@@ -361,21 +347,21 @@ function PersonCard({
     setError(null);
     try {
       const res = await fetch(`/api/persons/${p.id}/tips`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: tipName, phone: tipPhone, info: tipInfo }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "No se pudo enviar");
+        throw new Error(d.error || 'No se pudo enviar');
       }
       setTipping(false);
-      setTipName("");
-      setTipPhone("");
-      setTipInfo("");
+      setTipName('');
+      setTipPhone('');
+      setTipInfo('');
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : 'Error');
     } finally {
       setBusy(false);
     }
@@ -386,56 +372,52 @@ function PersonCard({
     setError(null);
     try {
       const res = await fetch(`/api/persons/${p.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "found", note: foundNote }),
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'found', note: foundNote }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "No se pudo actualizar");
+        throw new Error(d.error || 'No se pudo actualizar');
       }
       setFinding(false);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : 'Error');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className={`request person ${found ? "resolved" : "missing"}`}>
+    <div className={`request person ${found ? 'resolved' : 'missing'}`}>
       <div className="request-head">
         {found ? (
           <span className="badge resolved">✓ Encontrada</span>
         ) : (
           <span className="badge">Buscando</span>
         )}
-        {p.tips.length > 0 && (
-          <span className="badge">{p.tips.length} dato(s)</span>
-        )}
+        {p.tips.length > 0 && <span className="badge">{p.tips.length} dato(s)</span>}
       </div>
 
       <div className="person-main">
         {p.photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={p.photo}
-            alt={p.name}
-            className="person-photo"
-            loading="lazy"
-          />
+          <img src={p.photo} alt={p.name} className="person-photo" loading="lazy" />
         )}
         <div style={{ flex: 1 }}>
           <p className="person-name">
             {p.name}
-            {p.age != null ? `, ${p.age} años` : ""}
+            {p.age != null ? `, ${p.age} años` : ''}
           </p>
           <p className="meta">{p.description}</p>
           <p className="meta">
             📍 Visto por última vez: <strong>{p.lastSeenLocation}</strong>
-            {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ""}
+            {p.lastSeenAt ? ` · ${p.lastSeenAt}` : ''}
           </p>
+          <div style={{ marginTop: 8 }}>
+            <MapLink value={p.lastSeenLocation} size={140} />
+          </div>
           <p className="meta">
             👤 Reporta: {p.reporterName} · {p.reporterPhone}
           </p>
@@ -443,9 +425,7 @@ function PersonCard({
       </div>
 
       {found && (
-        <div className="done-note">
-          ✓ Encontrada{p.foundNote ? ` — ${p.foundNote}` : ""}
-        </div>
+        <div className="done-note">✓ Encontrada{p.foundNote ? ` — ${p.foundNote}` : ''}</div>
       )}
 
       {p.tips.length > 0 && (
@@ -505,7 +485,7 @@ function PersonCard({
           <div className="actions">
             <button
               className="btn-primary"
-              style={{ width: "auto" }}
+              style={{ width: 'auto' }}
               onClick={sendTip}
               disabled={busy || !tipName || !tipPhone || !tipInfo}
             >
@@ -529,7 +509,7 @@ function PersonCard({
           <div className="actions">
             <button
               className="btn-green"
-              style={{ width: "auto" }}
+              style={{ width: 'auto' }}
               onClick={markFound}
               disabled={busy}
             >
@@ -545,11 +525,7 @@ function PersonCard({
           <a className="btn-wa" href={waLink} target="_blank" rel="noreferrer">
             💬 Contactar a quien reporta
           </a>
-          <button
-            className="btn-secondary"
-            onClick={() => setTipping(true)}
-            disabled={busy}
-          >
+          <button className="btn-secondary" onClick={() => setTipping(true)} disabled={busy}>
             💡 Tengo información
           </button>
           <button className="btn-green" onClick={() => setFinding(true)} disabled={busy}>
